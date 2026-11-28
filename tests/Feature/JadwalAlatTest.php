@@ -62,6 +62,105 @@ class JadwalAlatTest extends TestCase
         $this->assertDatabaseCount('jadwal_alat', 1);
     }
 
+    public function test_halaman_tampil_untuk_penghuni(): void
+    {
+        // Kipas 45 W: Senin 20:00–23:00 (3 jam) + Selasa 21:00–23:30 (2,5 jam) = 5,5 jam → 0,2475 kWh ≈ 0,25 kWh
+        $this->buatJadwal($this->kipas, 2, '21:00:00', '23:30:00');
+        $senin = $this->buatJadwal($this->kipas, 1, '20:00:00', '23:00:00');
+
+        $this->actingAs($this->penghuni)
+            ->get(route('jadwal.index'))
+            ->assertOk()
+            ->assertViewIs('jadwal.index')
+            ->assertSee('+ Tambah Jadwal')
+            ->assertSee('Ringkasan per Minggu')
+            ->assertSee('5,5 jam')
+            ->assertSee('0,25 kWh')
+            // Dikelompokkan per hari, Senin sebelum Selasa
+            ->assertSeeInOrder(['Senin', 'Kipas', '20:00–23:00', '3 jam', 'Selasa', 'Kipas', '21:00–23:30', '2,5 jam'])
+            ->assertSee('id="hari-1"', false)
+            ->assertDontSee('id="hari-3"', false) // hari tanpa jadwal tidak ditampilkan
+            ->assertSee(route('jadwal.index', ['ubah' => $senin->id]), false)
+            ->assertSee('Hapus');
+    }
+
+    public function test_halaman_hanya_menampilkan_jadwal_milik_sendiri(): void
+    {
+        $this->buatJadwal($this->kipas, 1, '20:00:00', '23:00:00');
+        $alatLain = AlatListrik::factory()->for(User::factory())->create(['nama_alat' => 'AC Tetangga']);
+        $this->buatJadwal($alatLain, 3, '08:00:00', '10:00:00');
+
+        $this->actingAs($this->penghuni)
+            ->get(route('jadwal.index'))
+            ->assertOk()
+            ->assertSee('Kipas')
+            ->assertDontSee('AC Tetangga')
+            ->assertDontSee('id="hari-3"', false);
+    }
+
+    public function test_tanpa_alat_menampilkan_empty_state(): void
+    {
+        $tanpaAlat = User::factory()->create();
+
+        $this->actingAs($tanpaAlat)
+            ->get(route('jadwal.index'))
+            ->assertOk()
+            ->assertSee('Belum ada alat listrik')
+            ->assertSee(route('alat.index'), false)
+            ->assertDontSee('+ Tambah Jadwal');
+    }
+
+    public function test_punya_alat_tanpa_jadwal_menampilkan_empty_state(): void
+    {
+        $this->actingAs($this->penghuni)
+            ->get(route('jadwal.index'))
+            ->assertOk()
+            ->assertSee('Belum ada jadwal')
+            ->assertSee('+ Tambah Jadwal')
+            ->assertDontSee('Ringkasan per Minggu');
+    }
+
+    public function test_jadwal_alat_yang_dihapus_tidak_ditampilkan(): void
+    {
+        $lampu = AlatListrik::factory()->for($this->penghuni)->create(['nama_alat' => 'Lampu Lama', 'daya_watt' => 10, 'jumlah' => 2]);
+        $this->buatJadwal($this->kipas, 1, '20:00:00', '23:00:00');
+        $this->buatJadwal($lampu, 4, '18:00:00', '22:00:00');
+        $lampu->delete();
+
+        $this->actingAs($this->penghuni)
+            ->get(route('jadwal.index'))
+            ->assertOk()
+            ->assertSee('Kipas')
+            ->assertDontSee('Lampu Lama')
+            ->assertDontSee('id="hari-4"', false)
+            ->assertSee('3 jam'); // total hanya dari Kipas
+
+        $this->assertDatabaseCount('jadwal_alat', 2);
+    }
+
+    public function test_modal_ubah_terbuka_berisi_data_jadwal(): void
+    {
+        $jadwal = $this->buatJadwal($this->kipas, 1, '20:00:00', '23:00:00');
+
+        $this->actingAs($this->penghuni)
+            ->get(route('jadwal.index', ['ubah' => $jadwal->id]))
+            ->assertOk()
+            ->assertSee('Ubah Jadwal')
+            ->assertSee(route('jadwal.update', $jadwal), false)
+            ->assertSee('value="20:00"', false)
+            ->assertSee('value="23:00"', false)
+            ->assertSee('data-sorot', false);
+    }
+
+    public function test_halaman_alat_punya_tombol_jadwal(): void
+    {
+        $this->actingAs($this->penghuni)
+            ->get(route('alat.index'))
+            ->assertOk()
+            ->assertSee('Jadwal Alat')
+            ->assertSee(route('jadwal.index'), false);
+    }
+
     public function test_simpan_data_valid(): void
     {
         $this->actingAs($this->penghuni)

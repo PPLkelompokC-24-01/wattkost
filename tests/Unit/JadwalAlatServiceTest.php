@@ -144,6 +144,15 @@ class JadwalAlatServiceTest extends TestCase
         $this->assertFalse($this->service->bertabrakan($this->user, $this->kipas->id, 1, '20:00', '23:00'));
     }
 
+    public function test_label_jam(): void
+    {
+        $this->assertSame('2 jam', $this->service->labelJam(2));
+        $this->assertSame('3,5 jam', $this->service->labelJam(3.5));
+        $this->assertSame('2,25 jam', $this->service->labelJam(2.25));
+        $this->assertSame('20 jam', $this->service->labelJam(20));
+        $this->assertSame('0 jam', $this->service->labelJam(0));
+    }
+
     public function test_format_jam(): void
     {
         $this->assertSame('20:00:00', $this->service->formatJam('20:00'));

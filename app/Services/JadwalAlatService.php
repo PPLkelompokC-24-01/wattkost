@@ -91,6 +91,12 @@ final class JadwalAlatService
             ->first();
     }
 
+    /** Label jam untuk tampilan: 2 → "2 jam", 3.5 → "3,5 jam", 2.25 → "2,25 jam" (maks. 2 desimal, nol di belakang dibuang). */
+    public function labelJam(float $jam): string
+    {
+        return rtrim(rtrim(angka($jam, 2), '0'), ',').' jam';
+    }
+
     /** "20:00" atau "20:00:00" → "20:00:00" (format penyimpanan). */
     public function formatJam(string $jam): string
     {
