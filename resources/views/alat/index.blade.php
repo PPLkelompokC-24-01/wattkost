@@ -1,6 +1,7 @@
 <x-layouts.app title="Alat Listrik">
     <x-page-header sub="Daftar alat listrik di kamar Anda">
         <x-search placeholder="Cari alat..." />
+        <x-button variant="secondary" :href="route('jadwal.index')">Jadwal Alat</x-button>
         <x-button data-buka-modal="modal-tambah">+ Tambah Alat</x-button>
     </x-page-header>
 
