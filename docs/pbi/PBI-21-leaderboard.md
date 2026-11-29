@@ -66,6 +66,7 @@ Feature: tamu → login; halaman tampil; `test_periode_minggu_bulan_semua`; `tes
 | 2 | 29 Nov 2026 | PO | Peringkat sama **hanya** ditentukan poin (1, 2, 2, 4). `jumlahBerhasil` lalu `user_id` hanya untuk urutan tampil; poin sama tetapi jumlahBerhasil berbeda tetap peringkat sama. |
 | 3 | 29 Nov 2026 | PO | `LeaderboardSeeder` terpisah, **tidak** didaftarkan di `DatabaseSeeder`. Dijalankan manual: `php artisan db:seed --class=LeaderboardSeeder` (ditulis di README Selenium dan docstring skrip Selenium). Akun dummy `penghuni3`–`penghuni5@wattkost.test` memakai sandi yang sama dengan `UserSeeder` (diambil dari sana, tidak ditulis ulang). |
 | 4 | 29 Nov 2026 | PO | Admin boleh membuka `/leaderboard`, tetapi tidak masuk peringkat dan tidak tampil sebagai "Saya". Nama samaran yang kembar (4 digit hex) dibiarkan. |
+| 5 | 29 Nov 2026 | PO | Catatan peringkat di kartu Total Poin (`LeaderboardService::catatanPeringkat()`) **tidak** memanggil `nilaiSemuaYangSelesai()`, jadi bisa sedikit tertinggal (peserta user lain yang sudah lewat tanggal selesai belum dinilai). Diterima. Alasan: halaman Tantangan hanya menilai peserta milik sendiri (PBI 20, `test_progres_hanya_milik_sendiri`); penilaian semua user terjadi saat Leaderboard dibuka (`peringkat()`). Test PBI 20 tidak diubah. |
 
 ## Skenario Selenium (`tests/selenium/test_pbi_21_leaderboard.py`)
 Siapkan poin lewat `LeaderboardSeeder` (Tika): beberapa peserta berhasil dengan `dinilai_pada` bulan ini.

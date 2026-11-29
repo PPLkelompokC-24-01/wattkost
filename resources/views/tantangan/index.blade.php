@@ -69,9 +69,9 @@
         </div>
 
         <div class="flex flex-col gap-6">
-            {{-- Keputusan PO no. 3: catatan "Peringkat X dari Y" diisi di PBI 21 --}}
-            <x-stat-card label="Total Poin Saya" :value="angka($totalPoin, 0).' poin'" icon="trophy"
-                :href="$adaLeaderboard ? route('leaderboard.index') : null" />
+            {{-- Catatan "Peringkat X dari Y" (periode semua) — PBI 21 Keputusan no. 1 & 5 --}}
+            <x-stat-card label="Total Poin Saya" :value="angka($totalPoin, 0).' poin'" :note="$catatanPeringkat"
+                icon="trophy" :href="$adaLeaderboard ? route('leaderboard.index') : null" />
 
             <x-card title="Sedang Diikuti">
                 @forelse ($diikuti as $peserta)

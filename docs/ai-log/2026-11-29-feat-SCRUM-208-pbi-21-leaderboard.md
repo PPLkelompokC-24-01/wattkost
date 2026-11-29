@@ -75,3 +75,32 @@ Lanjut Tahap 2. Lapor setelah test hijau. Jangan commit.
 </task-notification>
 ```
 
+## 10:21 — kartyka
+
+```text
+<pasted_content id="30f0">
+Tahap 2 oke dan sudah aku commit (belum push). Soal kartu Total Poin
+yang bisa sedikit tertinggal: terima, jangan ubah test PBI 20. Catat
+sebagai Keputusan no. 5 di PBI-21-leaderboard.md beserta alasannya
+(halaman Tantangan hanya menilai milik sendiri; penilaian semua user
+terjadi saat Leaderboard dibuka).
+Lanjut Tahap 3 (view leaderboard + catatan di kartu Total Poin).
+Ikuti desain Leaderboard di docs/desain tapi tanpa kamar dan % hemat,
+sesuai PERUBAHAN-RANCANGAN. Setelah selesai, kasih tahu aku halaman
+apa saja yang harus aku cek di browser dan pakai akun apa.
+Jangan commit.
+</pasted_content id="30f0">
+```
+
+## 10:25 — kartyka
+
+```text
+<task-notification>
+<task-id>bbh2gz3fc</task-id>
+<tool-use-id>toolu_01PgRdwerj3d9xgL4qqFYQ2C</tool-use-id>
+<output-file>C:\Users\User\AppData\Local\Temp\claude\eefa2891a4c979da\8d7467d2-638f-4a30-ae0b-b5f74830ccee\tasks\bbh2gz3fc.output</output-file>
+<status>completed</status>
+<summary>Background command "Format, compile Blade views, run related tests" completed (exit code 0)</summary>
+</task-notification>
+```
+
