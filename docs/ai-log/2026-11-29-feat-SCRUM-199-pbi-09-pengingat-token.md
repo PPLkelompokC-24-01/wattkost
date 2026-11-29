@@ -37,3 +37,9 @@ Catatan:
 </pasted_content id="cfc8">
 ```
 
+## 19:37 — habiebiegilang
+
+```text
+PBI 31 sudah merge ke develop dan sudah saya merge ke cabang ini. Ganti PengingatTokenNotification menjadi extends App\Notifications\NotifikasiWattKost, lalu hapus via(), toArray(), toMail() sementara beserta import yang tidak terpakai. Jalankan pint, --filter=PengingatToken, dan seluruh suite 3×. Jangan commit. Kalau sudah hijau, berikan perintah git add/commit untuk saya ketik.
+```
+
