@@ -130,3 +130,48 @@ Jalankan juga seluruh test suite. Jangan commit.
 </task-notification>
 ```
 
+## 10:56 — kartyka
+
+```text
+<pasted_content id="30f0">
+Tahap 4 oke, sudah aku commit (belum push). Lanjut Tahap 5, dengan syarat:
+
+LeaderboardSeeder:
+- Berhenti dengan pesan jelas kalau penghuni1 belum ada; sandi dari hash
+  penghuni1. Aman dijalankan 2x (tidak membuat data ganda).
+- Tanggal dinilai_pada relatif ke hari ini. Pastikan tetap benar kalau
+  dijalankan di awal bulan atau hari Senin (minggu ini bisa melewati
+  batas bulan).
+
+Skrip Selenium tests/selenium/test_pbi_21_leaderboard.py, minimal 5
+skenario, wajib ada:
+- normal: penghuni1 buka /leaderboard tab Semua → podium 3 kartu,
+  baris "Saya" tampil, nama asli/email penghuni lain tidak ada
+- pindah tab Minggu/Bulan/Semua → tab yang diklik tersorot
+- validasi: /leaderboard?periode=tahun → tidak error, tab Bulan tersorot
+- hak akses: tamu (fixture driver, tanpa login) buka /leaderboard →
+  diarahkan ke /masuk
+- admin buka /leaderboard → terbuka, tidak ada baris "Saya"
+Cek isi data sebaiknya di tab Semua supaya tidak bergantung tanggal.
+Jangan cek kode samaran tertentu. Pakai kerangka conftest.py, jangan
+ubah conftest.py.
+
+Tulis cara menjalankan (migrate:fresh --seed lalu db:seed
+--class=LeaderboardSeeder) di docstring skrip dan README Selenium.
+Cek sintaks dengan py_compile, lalu beri perintah untuk aku jalankan
+di CMD. Jangan commit.
+</pasted_content id="30f0">
+```
+
+## 11:03 — kartyka
+
+```text
+<task-notification>
+<task-id>b7qaycygw</task-id>
+<tool-use-id>toolu_018WenLLm4ypaQWH36V8PRYs</tool-use-id>
+<output-file>C:\Users\User\AppData\Local\Temp\claude\eefa2891a4c979da\8d7467d2-638f-4a30-ae0b-b5f74830ccee\tasks\b7qaycygw.output</output-file>
+<status>completed</status>
+<summary>Background command "Run full test suite and show changed files" completed (exit code 0)</summary>
+</task-notification>
+```
+
