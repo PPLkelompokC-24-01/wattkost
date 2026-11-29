@@ -104,3 +104,29 @@ Jangan commit.
 </task-notification>
 ```
 
+## 10:45 — kartyka
+
+```text
+<pasted_content id="30f0">
+Tahap 3 oke, sudah aku cek di browser dan commit (belum push).
+Tiga tambahan disetujui (podium "N tantangan berhasil", tombol
+"← Tantangan", teks privasi). Catat sebagai Keputusan no. 6 di
+PBI-21-leaderboard.md.
+Lanjut Tahap 4 (feature test). Wajib 5 skenario KONVENSI, termasuk
+tamu → login dan nama asli/email penghuni lain tidak muncul di HTML.
+Jalankan juga seluruh test suite. Jangan commit.
+</pasted_content id="30f0">
+```
+
+## 10:53 — kartyka
+
+```text
+<task-notification>
+<task-id>b81o3eacw</task-id>
+<tool-use-id>toolu_01B5H2V2cuK14mo7kMZR8ffp</tool-use-id>
+<output-file>C:\Users\User\AppData\Local\Temp\claude\eefa2891a4c979da\8d7467d2-638f-4a30-ae0b-b5f74830ccee\tasks\b81o3eacw.output</output-file>
+<status>completed</status>
+<summary>Background command "Run full test suite and show changed files" completed (exit code 0)</summary>
+</task-notification>
+```
+
