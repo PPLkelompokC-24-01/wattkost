@@ -50,3 +50,28 @@ Silakan mulai Tahap 1, lapor setelah unit test hijau. Jangan commit.
 </pasted_content id="30f0">
 ```
 
+## 10:06 — kartyka
+
+```text
+<pasted_content id="30f0">
+Tahap 1 oke dan sudah aku commit sendiri. Cara sandi dummy disetujui,
+dengan syarat: kalau akun penghuni1 belum ada, seeder berhenti dengan
+pesan jelas (suruh jalankan migrate:fresh --seed dulu). Di tes Selenium
+nanti jangan mengecek kode samaran tertentu karena APP_KEY tiap laptop
+beda.
+Lanjut Tahap 2. Lapor setelah test hijau. Jangan commit.
+</pasted_content id="30f0">
+```
+
+## 10:18 — kartyka
+
+```text
+<task-notification>
+<task-id>bb14w5zfc</task-id>
+<tool-use-id>toolu_01MJ2n7yua3iScm9CdQq3Rss</tool-use-id>
+<output-file>C:\Users\User\AppData\Local\Temp\claude\eefa2891a4c979da\8d7467d2-638f-4a30-ae0b-b5f74830ccee\tasks\bb14w5zfc.output</output-file>
+<status>completed</status>
+<summary>Background command "Run full test suite and show changed files" completed (exit code 0)</summary>
+</task-notification>
+```
+

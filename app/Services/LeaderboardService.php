@@ -29,11 +29,37 @@ final class LeaderboardService
     /** Periode di luar minggu|bulan|semua dianggap bulan. */
     public function peringkat(User $penonton, string $periode = self::PERIODE_DEFAULT, ?CarbonInterface $hariIni = null): HasilLeaderboard
     {
-        $periode = in_array($periode, self::PERIODE, true) ? $periode : self::PERIODE_DEFAULT;
-        $hariIni = Carbon::parse(($hariIni ?? now())->toDateString());
-
         // Tanpa cron: tantangan yang durasinya sudah lewat dinilai dulu (semua user).
         $this->tantangan->nilaiSemuaYangSelesai($hariIni);
+
+        return $this->susun($penonton, $periode, $hariIni);
+    }
+
+    /**
+     * Catatan kartu Total Poin di halaman Tantangan (Keputusan no. 1): periode semua, Y = penghuni dengan poin > 0.
+     * Sengaja TIDAK memanggil nilaiSemuaYangSelesai(): halaman Tantangan hanya menilai peserta milik sendiri (PBI 20),
+     * peserta user lain baru dinilai saat Leaderboard dibuka.
+     */
+    public function catatanPeringkat(User $penonton, ?CarbonInterface $hariIni = null): string
+    {
+        $hasil = $this->susun($penonton, 'semua', $hariIni);
+
+        return $hasil->posisiSaya
+            ? "Peringkat {$hasil->posisiSaya['peringkat']} dari {$hasil->totalPeserta}"
+            : 'Belum masuk peringkat';
+    }
+
+    /** Stabil untuk user yang sama (bergantung id + APP_KEY). Bisa kembar untuk dua user — dibiarkan (Keputusan no. 4). */
+    public function namaSamaran(User $user): string
+    {
+        return 'Penghuni #'.strtoupper(substr(hash('sha256', $user->id.config('app.key')), 0, 4));
+    }
+
+    /** Menyusun peringkat dari data yang sudah dinilai (tanpa menilai ulang). */
+    private function susun(User $penonton, string $periode, ?CarbonInterface $hariIni): HasilLeaderboard
+    {
+        $periode = in_array($periode, self::PERIODE, true) ? $periode : self::PERIODE_DEFAULT;
+        $hariIni = Carbon::parse(($hariIni ?? now())->toDateString());
 
         $skor = $this->beriPeringkat($this->skorPerUser($periode, $hariIni));
         $saya = $skor->firstWhere('userId', $penonton->id);
@@ -49,12 +75,6 @@ final class LeaderboardService
             posisiSaya: $saya ? $tampil($saya) : null,
             totalPeserta: $skor->count(),
         );
-    }
-
-    /** Stabil untuk user yang sama (bergantung id + APP_KEY). Bisa kembar untuk dua user — dibiarkan (Keputusan no. 4). */
-    public function namaSamaran(User $user): string
-    {
-        return 'Penghuni #'.strtoupper(substr(hash('sha256', $user->id.config('app.key')), 0, 4));
     }
 
     /**

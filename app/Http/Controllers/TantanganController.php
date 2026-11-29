@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PesertaTantangan;
 use App\Models\Tantangan;
+use App\Services\LeaderboardService;
 use App\Services\TantanganService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class TantanganController extends Controller
 {
     public const TAB = ['tersedia', 'diikuti', 'selesai'];
 
-    public function __construct(private TantanganService $tantangan) {}
+    public function __construct(private TantanganService $tantangan, private LeaderboardService $leaderboard) {}
 
     public function index(Request $request): View
     {
@@ -36,6 +37,7 @@ class TantanganController extends Controller
             'selesai' => $user->pesertaTantangan()->whereIn('status', [PesertaTantangan::STATUS_BERHASIL, PesertaTantangan::STATUS_GAGAL])
                 ->with('tantangan')->latest('dinilai_pada')->latest('id')->get(),
             'totalPoin' => $this->tantangan->totalPoin($user),
+            'catatanPeringkat' => $this->leaderboard->catatanPeringkat($user), // PBI 21, Keputusan no. 1
         ]);
     }
 

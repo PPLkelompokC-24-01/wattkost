@@ -205,6 +205,39 @@ class LeaderboardServiceTest extends TestCase
         $this->assertSame(PesertaTantangan::STATUS_GAGAL, $peserta->refresh()->status);
     }
 
+    public function test_catatan_peringkat_memakai_periode_semua(): void
+    {
+        $this->siapkanContoh();
+
+        // Periode semua: A 1, B 2, C 2, D 4 dari 4 (C dari September tetap dihitung).
+        $this->assertSame('Peringkat 4 dari 4', $this->service->catatanPeringkat($this->d));
+        $this->assertSame('Peringkat 2 dari 4', $this->service->catatanPeringkat($this->c));
+    }
+
+    public function test_catatan_peringkat_poin_nol_dan_admin(): void
+    {
+        $this->siapkanContoh();
+        $admin = User::factory()->admin()->create();
+        $this->berhasil($admin, 1000, '2026-10-14 09:00:00');
+
+        $this->assertSame('Belum masuk peringkat', $this->service->catatanPeringkat(User::factory()->create()));
+        $this->assertSame('Belum masuk peringkat', $this->service->catatanPeringkat($admin));
+    }
+
+    public function test_catatan_peringkat_tidak_menilai_peserta_user_lain(): void
+    {
+        $lain = User::factory()->create();
+        $tantangan = Tantangan::factory()->create(['durasi_hari' => 3]);
+        $peserta = PesertaTantangan::factory()->create([
+            'user_id' => $lain->id, 'tantangan_id' => $tantangan->id, 'mulai' => '2026-10-01',
+        ]);
+
+        $this->service->catatanPeringkat(User::factory()->create());
+
+        // Halaman Tantangan hanya menilai milik sendiri (PBI 20); user lain dinilai saat Leaderboard dibuka.
+        $this->assertSame(PesertaTantangan::STATUS_BERJALAN, $peserta->refresh()->status);
+    }
+
     public function test_nama_samaran_stabil_dan_tidak_membuka_identitas(): void
     {
         $user = User::factory()->create(['name' => 'Nadia Putri', 'email' => 'nadia@wattkost.test']);
