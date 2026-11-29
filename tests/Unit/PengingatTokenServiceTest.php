@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -242,6 +243,78 @@ class PengingatTokenServiceTest extends TestCase
 
         // Setelah commit: saved() dipanggil untuk 2 baris, tapi hanya 1 pengingat (1 per siklus)
         Notification::assertSentToTimes($this->user, PengingatTokenNotification::class, 1);
+    }
+
+    // ---- Tahap B: kartu Beranda & riwayat halaman Pengingat ----
+
+    public function test_kartu_beranda_null_kalau_tidak_berlaku(): void
+    {
+        // Belum pernah input sisa kWh
+        $this->assertNull($this->service()->kartuBeranda($this->user));
+
+        // Data PBI 08: 9 hari > batas 3 → token aman
+        $this->dataPbi08();
+        $this->assertNull($this->service()->kartuBeranda($this->user));
+
+        // Batas 10 → berlaku; pengingat dimatikan → null lagi
+        $pengaturan = PengaturanPengguna::factory()->for($this->user)->create(['pengingat_batas_hari' => 10]);
+        $this->assertNotNull($this->service()->kartuBeranda($this->user->refresh()));
+
+        $pengaturan->update(['pengingat_aktif' => false]);
+        $this->assertNull($this->service()->kartuBeranda($this->user->refresh()));
+    }
+
+    public function test_kartu_beranda_hampir_habis_tetap_tampil_setelah_pengingat_terkirim(): void
+    {
+        $this->sisa(9, '2026-10-21 08:00:00');
+        $this->assertTrue($this->service()->periksa($this->user));
+
+        // Aturan 1 pengingat per siklus tidak berlaku untuk kartu
+        $this->assertSame([
+            'judul' => 'Token hampir habis',
+            'pesan' => 'Token diperkirakan habis dalam 3 hari (Sabtu, 24 Okt 2026). Segera beli token.',
+            'habis' => false,
+        ], $this->service()->kartuBeranda($this->user->refresh()));
+    }
+
+    public function test_kartu_beranda_token_sudah_habis(): void
+    {
+        $this->sisa(0, '2026-10-21 08:00:00');
+
+        $kartu = $this->service()->kartuBeranda($this->user);
+
+        $this->assertSame('Token sudah habis', $kartu['judul']);
+        $this->assertTrue($kartu['habis']);
+        // Kartu hanya membaca: tidak membuat baris pengaturan dan tidak mengirim notifikasi
+        $this->assertDatabaseCount('pengaturan_pengguna', 0);
+        Notification::assertNothingSent();
+    }
+
+    public function test_riwayat_hanya_pengingat_token_milik_sendiri_terbaru_dulu_maksimal_10(): void
+    {
+        foreach (range(1, 12) as $ke) {
+            $this->notifikasi($this->user, 'pengingat_token', "Pengingat ke-{$ke}");
+            $this->travel(1)->hours();
+        }
+        $this->notifikasi($this->user, 'lonjakan', 'Lonjakan paling baru');
+        $this->notifikasi(User::factory()->create(), 'pengingat_token', 'Pengingat milik orang lain');
+
+        $riwayat = $this->service()->riwayat($this->user);
+
+        $this->assertCount(10, $riwayat);
+        $this->assertSame('Pengingat ke-12', $riwayat->first()->data['pesan']);
+        $this->assertSame('Pengingat ke-3', $riwayat->last()->data['pesan']);
+        $this->assertNotContains('Lonjakan paling baru', $riwayat->pluck('data.pesan'));
+        $this->assertNotContains('Pengingat milik orang lain', $riwayat->pluck('data.pesan'));
+    }
+
+    private function notifikasi(User $pemilik, string $jenis, string $pesan): void
+    {
+        $pemilik->notifications()->create([
+            'id' => Str::uuid()->toString(),
+            'type' => PengingatTokenNotification::class,
+            'data' => ['jenis' => $jenis, 'judul' => 'Judul', 'pesan' => $pesan, 'url' => null],
+        ]);
     }
 
     private function service(): PengingatTokenService

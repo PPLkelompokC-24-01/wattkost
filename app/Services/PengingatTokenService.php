@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Data\HasilPrediksi;
+use App\Models\PengaturanPengguna;
 use App\Models\User;
 use App\Notifications\PengingatTokenNotification;
 use Carbon\CarbonInterface;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Collection;
 
 /**
  * Pengingat token hampir habis (PBI 09), tanpa cron: dipanggil observer SisaKwh/PemakaianHarian
@@ -35,15 +38,9 @@ final class PengingatTokenService
             $pengaturan->save();
         }
 
-        $hasil = $this->prediksi->prediksi($user);
+        $status = $this->status($user, $pengaturan);
 
-        if ($hasil === null) {
-            return false;
-        }
-
-        $sisaHari = (int) floor($hasil->sisaHari);
-
-        if ($sisaHari > $pengaturan->pengingat_batas_hari) {
+        if ($status === null) {
             return false;
         }
 
@@ -52,8 +49,7 @@ final class PengingatTokenService
             return false;
         }
 
-        [$judul, $pesan] = $this->isi($hasil, $sisaHari);
-        $user->notify(new PengingatTokenNotification($judul, $pesan, $pengaturan->pengingat_email));
+        $user->notify(new PengingatTokenNotification($status['judul'], $status['pesan'], $pengaturan->pengingat_email));
 
         $pengaturan->pengingat_terakhir_pada = now();
         $pengaturan->save();
@@ -61,22 +57,74 @@ final class PengingatTokenService
         return true;
     }
 
+    /**
+     * Isi kartu peringatan di Beranda; null kalau tidak berlaku (pengingat nonaktif, belum ada sisa kWh, atau token aman).
+     * Tidak memakai aturan 1 pengingat per siklus: kartu tetap tampil sampai token aman lagi.
+     *
+     * @return array{judul: string, pesan: string, habis: bool}|null
+     */
+    public function kartuBeranda(User $user): ?array
+    {
+        $pengaturan = $user->pengaturanPengguna()->firstOrNew();
+
+        return $pengaturan->pengingat_aktif ? $this->status($user, $pengaturan) : null;
+    }
+
+    /**
+     * 10 pengingat token terakhir milik user, terbaru dulu. Filter jenis di PHP (bukan query JSON) supaya jalan di SQLite.
+     *
+     * @return Collection<int, DatabaseNotification>
+     */
+    public function riwayat(User $user): Collection
+    {
+        return $user->notifications()->latest()->get()
+            ->filter(fn (DatabaseNotification $notifikasi) => ($notifikasi->data['jenis'] ?? null) === 'pengingat_token')
+            ->take(10)
+            ->values();
+    }
+
+    /**
+     * Langkah 3–4 spesifikasi: prediksi ada dan sisa hari ≤ batas → judul & pesan pengingat.
+     *
+     * @return array{judul: string, pesan: string, habis: bool}|null
+     */
+    private function status(User $user, PengaturanPengguna $pengaturan): ?array
+    {
+        $hasil = $this->prediksi->prediksi($user);
+
+        if ($hasil === null) {
+            return null;
+        }
+
+        $sisaHari = (int) floor($hasil->sisaHari);
+
+        if ($sisaHari > $pengaturan->pengingat_batas_hari) {
+            return null;
+        }
+
+        return $this->isi($hasil, $sisaHari);
+    }
+
     private function adaPembelianSetelah(User $user, CarbonInterface $waktu): bool
     {
         return $user->pembelianToken()->where('created_at', '>', $waktu)->exists();
     }
 
-    /** @return array{0: string, 1: string} [judul, pesan] */
+    /** @return array{judul: string, pesan: string, habis: bool} */
     private function isi(HasilPrediksi $hasil, int $sisaHari): array
     {
         if ($hasil->sisaKwh <= 0) {
-            return ['Token sudah habis', 'Sisa kWh terakhir 0 kWh. Segera beli token.'];
+            return ['judul' => 'Token sudah habis', 'pesan' => 'Sisa kWh terakhir 0 kWh. Segera beli token.', 'habis' => true];
         }
 
         $tanggal = $hasil->perkiraanHabis->translatedFormat('l, d M Y');
         // Sisa > 0 tapi kurang dari 1 hari (keputusan tim, 28 Nov). Bukan "hari ini": pembacaan malam hari bisa habis besok.
         $kapan = $sisaHari === 0 ? 'kurang dari 1 hari lagi' : "dalam {$sisaHari} hari";
 
-        return ['Token hampir habis', "Token diperkirakan habis {$kapan} ({$tanggal}). Segera beli token."];
+        return [
+            'judul' => 'Token hampir habis',
+            'pesan' => "Token diperkirakan habis {$kapan} ({$tanggal}). Segera beli token.",
+            'habis' => false,
+        ];
     }
 }
