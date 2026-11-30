@@ -20,10 +20,17 @@ class FaqController extends Controller
 {
     public function __construct(private readonly FaqService $faqService) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        $q = $request->query('q');
+
+        // ?q[]=x → buang q. Tidak cukup diabaikan: <x-search> mencetak request('q') dan akan error 500.
+        if ($q !== null && ! is_string($q)) {
+            return redirect()->route('admin.faq.index', $request->except('q'));
+        }
+
         return view('admin.faq.index', [
-            'daftarFaq' => $this->faqService->query($request->query('q'))->paginate(10)->withQueryString(),
+            'daftarFaq' => $this->faqService->query($q)->paginate(10)->withQueryString(),
             // ?ubah=ID yang tidak ada (mis. sudah dihapus admin lain) → 404
             'ubah' => $request->filled('ubah') ? Faq::findOrFail($request->integer('ubah')) : null,
         ]);
