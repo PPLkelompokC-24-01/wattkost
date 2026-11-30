@@ -4,8 +4,11 @@ PBI 20 — Tantangan Hemat (admin + penghuni). Skenario Selenium dari docs/pbi/P
 Syarat: server jalan (php artisan serve + npm run dev), DB dari `php artisan migrate:fresh --seed`,
 env WATTKOST_SANDI_UJI sudah di-set. Jumlah login di file ini: 2 (admin 1x, penghuni1 1x).
 
+Isi: 6 tes — 1–4 alur utama & alternatif, 5 validasi (tambah dengan isian kosong), 6 hak akses (penghuni 403).
+
 PENTING — urutan: test 2–4 BERGANTUNG pada test sebelumnya (memakai tantangan yang dibuat test 1 dan
 keikutsertaan dari test 2). Jalankan file ini UTUH, jangan satu test saja dengan `::nama_test`.
+Test 5 dan 6 TIDAK bergantung pada tes sebelumnya (tidak membuat/mengubah data), boleh dijalankan sendiri.
 
 Sisa data: tantangan yang sudah punya peserta tidak bisa dihapus (A3), jadi setiap kali dijalankan
 tertinggal 1 tantangan nonaktif "Uji Selenium <jam>" + 1 keikutsertaan penghuni1 yang berjalan (3 hari, 0 poin).
@@ -25,7 +28,7 @@ from conftest import buka, tunggu
 HALAMAN_ADMIN = "/admin/tantangan"
 HALAMAN_PENGHUNI = "/tantangan"
 
-# Satu judul untuk keempat test; unik per jalan supaya file bisa diulang tanpa migrate:fresh.
+# Satu judul untuk test 1–4; unik per jalan supaya file bisa diulang tanpa migrate:fresh.
 JUDUL = f"Uji Selenium {datetime.now():%H%M%S}"
 
 
@@ -150,3 +153,37 @@ def test_4_admin_hapus_ditolak_lalu_nonaktifkan(driver_admin, driver_penghuni):
     # Tantangan nonaktif tidak lagi tampil di tab Tersedia penghuni
     buka(driver_penghuni, HALAMAN_PENGHUNI)
     assert kartu(driver_penghuni, JUDUL) is None
+
+
+def test_5_admin_tambah_tidak_valid(driver_admin):
+    """Validasi: Simpan dengan isian kosong → modal tambah terbuka lagi berisi pesan error."""
+    buka(driver_admin, HALAMAN_ADMIN)
+    jumlah_awal = len(driver_admin.find_elements(By.CSS_SELECTOR, "table tbody tr"))
+
+    driver_admin.find_element(By.CSS_SELECTOR, "[data-buka-modal='modal-tambah']").click()
+    tunggu(driver_admin).until(EC.visibility_of_element_located((By.ID, "modal-tambah")))
+    klik_simpan(driver_admin, "modal-tambah")  # semua isian kosong
+
+    # Pesan dari lang/id/validation.php ('required') + attributes() di StoreTantanganRequest.
+    modal = tunggu(driver_admin).until(EC.visibility_of_element_located((By.ID, "modal-tambah")))
+    for teks in [
+        "Kolom judul wajib diisi.",
+        "Kolom jenis target wajib diisi.",
+        "Kolom nilai target wajib diisi.",
+        "Kolom durasi (hari) wajib diisi.",
+        "Kolom poin wajib diisi.",
+    ]:
+        assert teks in modal.text, f"'{teks}' tidak ada di modal: {modal.text}"
+    assert modal.find_element(By.CSS_SELECTOR, "input[name='judul'][aria-invalid='true']")
+    assert not driver_admin.find_elements(By.CSS_SELECTOR, "[role='status']")
+    assert len(driver_admin.find_elements(By.CSS_SELECTOR, "table tbody tr")) == jumlah_awal
+
+
+def test_6_penghuni_ditolak_403(driver_penghuni):
+    """Hak akses: penghuni membuka halaman admin → 403."""
+    buka(driver_penghuni, HALAMAN_ADMIN)
+
+    assert "Akses Ditolak" in driver_penghuni.title
+    # .text mengikuti tampilan CSS (class `uppercase` → "ERROR 403"), jadi bandingkan dalam huruf kecil.
+    teks = driver_penghuni.find_element(By.TAG_NAME, "body").text.lower()
+    assert "error 403" in teks
