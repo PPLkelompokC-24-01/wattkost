@@ -6,13 +6,16 @@ Isi file ini:
 - EMAIL_*            : akun dari UserSeeder (php artisan migrate:fresh --seed).
 - sandi_uji()        : sandi akun uji dari env WATTKOST_SANDI_UJI (TIDAK ditulis di skrip).
 - buka(), tunggu()   : fungsi bantu navigasi & WebDriverWait.
+- klik_lalu_tunggu_halaman_baru() : klik tombol/link lalu tunggu halaman berikutnya selesai dimuat
+                       (pengganti EC.staleness_of yang kadang gagal acak di Chrome baru).
+- halaman_baru_dimuat() : kondisi tunggu yang dipakai fungsi di atas.
 - login()            : isi form /masuk lalu tunggu halaman berikutnya.
 - Fixture `driver`          : browser Chrome baru per tes (belum login).
 - Fixture `driver_admin`    : browser sudah login sebagai admin, 1x login per FILE tes.
 - Fixture `driver_penghuni` : browser sudah login sebagai penghuni1, 1x login per FILE tes.
 - Hook screenshot    : tes yang GAGAL otomatis disimpan screenshot-nya ke tests/selenium/hasil/.
 
-Pakai dari file tes:  from conftest import BASE_URL, EMAIL_ADMIN, buka, login, tunggu
+Pakai dari file tes:  from conftest import BASE_URL, EMAIL_ADMIN, buka, klik_lalu_tunggu_halaman_baru, login, tunggu
 """
 
 import os
@@ -22,7 +25,7 @@ from pathlib import Path
 
 import pytest
 from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import TimeoutException, WebDriverException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support import expected_conditions as EC
@@ -92,9 +95,44 @@ def buka(driver: WebDriver, path: str) -> None:
     tunggu(driver).until(EC.presence_of_element_located((By.TAG_NAME, "body")))
 
 
+def halaman_baru_dimuat(driver: WebDriver) -> bool:
+    """
+    Kondisi tunggu: dokumen lama sudah diganti dokumen baru yang selesai dimuat.
+
+    Dokumen baru punya objek `window` baru, jadi penanda yang dipasang klik_lalu_tunggu_halaman_baru()
+    di halaman lama pasti hilang, termasuk kalau server mengarahkan kembali ke URL yang sama
+    (mis. gagal validasi atau login gagal tetap di /masuk).
+    """
+    try:
+        return driver.execute_script(
+            "return window.__penandaHalamanLama === undefined && document.readyState === 'complete';"
+        )
+    except WebDriverException:
+        # Selama dokumen berganti, Chrome kadang melempar WebDriverException (mis. "Node with given id does not
+        # belong to the document"), bukan StaleElementReferenceException. Anggap belum selesai, lalu cek lagi.
+        return False
+
+
+def klik_lalu_tunggu_halaman_baru(driver: WebDriver, elemen, konfirmasi: bool = False) -> None:
+    """
+    Klik `elemen` (tombol submit, tombol Simpan modal, link) lalu tunggu halaman berikutnya selesai dimuat.
+    Pengganti `tunggu(driver).until(EC.staleness_of(form))` yang kadang gagal acak di Chrome baru.
+
+    konfirmasi=True: setelah klik, tunggu dialog confirm() (mis. tombol Hapus) lalu terima, baru tunggu
+    halaman baru. Jangan dipakai kalau klik TIDAK memuat halaman baru (mis. hanya membuka modal, atau form
+    ditahan validasi HTML5) — fungsi ini akan menunggu sampai batas waktu lalu TimeoutException.
+    """
+    driver.execute_script("window.__penandaHalamanLama = true;")
+    elemen.click()
+    if konfirmasi:
+        tunggu(driver).until(EC.alert_is_present()).accept()
+    tunggu(driver).until(halaman_baru_dimuat)
+
+
 def login(driver: WebDriver, email: str, password: str) -> None:
     """
-    Buka /masuk, isi email & kata sandi, klik "Masuk", lalu tunggu halaman berikutnya dimuat.
+    Buka /masuk, isi email & kata sandi, klik "Masuk", lalu tunggu halaman berikutnya dimuat
+    (lewat klik_lalu_tunggu_halaman_baru()).
 
     Fungsi ini TIDAK memeriksa berhasil/gagal: tes yang memutuskan (cek URL atau pesan error).
     Kalau isian ditolak validasi HTML5 browser (mis. email kosong), form tidak terkirim,
@@ -111,10 +149,12 @@ def login(driver: WebDriver, email: str, password: str) -> None:
     kolom_sandi.send_keys(password)
 
     akan_terkirim = driver.execute_script("return arguments[0].checkValidity();", form)
-    form.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    tombol = form.find_element(By.CSS_SELECTOR, "button[type='submit']")
 
     if akan_terkirim:
-        tunggu(driver).until(EC.staleness_of(form))  # halaman lama hilang = respons server sudah dimuat
+        klik_lalu_tunggu_halaman_baru(driver, tombol)  # berhasil → halaman tujuan; gagal → /masuk dimuat ulang
+    else:
+        tombol.click()  # ditahan validasi HTML5: tidak ada halaman baru, jadi tidak menunggu
 
 
 def _login_wajib_berhasil(driver: WebDriver, email: str, sandi: str) -> None:
