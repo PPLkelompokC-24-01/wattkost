@@ -26,3 +26,31 @@ git status dan perintah CMD untuk aku jalankan. Jangan commit.
 </pasted_content id="5507">
 ```
 
+## 09:45 — kartyka
+
+```text
+<pasted_content id="5507">
+Eca, PBI 20 aku tambah 2 tes Selenium (validasi + hak akses 403), jadi
+sekarang 6 tes. Kalau sempat tolong uji ulang ya:
+git switch feat/SCRUM-207-pbi-20-tantangan-hemat
+git pull
+php artisan migrate:fresh --seed
+pytest tests/selenium/test_pbi_20_tantangan_hemat.py -v
+Harusnya 6 passed. Sekalian rekam layar ya (cara di sheet PETUNJUK) 🙏
+</pasted_content id="5507">
+```
+
+## 11:29 — kartyka
+
+```text
+<pasted_content id="5507">
+Keputusan tim 30 Nov: testing tidak lagi uji silang, setiap anggota
+menguji PBI-nya sendiri. Selenium PBI 20 sudah 6 passed di laptopku.
+Jalankan /cek-sebelum-pr untuk branch ini. Setelah itu siapkan judul
+dan deskripsi PR ke develop (tanpa baris co-authored / dibuat dengan
+Claude). Sebutkan di deskripsi bahwa pengujian dilakukan sendiri sesuai
+keputusan tim. Jangan commit, jangan push, jangan buat PR. Aku yang
+buat sendiri di GitHub.
+</pasted_content id="5507">
+```
+
