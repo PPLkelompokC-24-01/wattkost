@@ -240,6 +240,15 @@ class PengingatTokenTest extends TestCase
             ->assertOk()->assertDontSee('data-kartu-pengingat', false);
     }
 
+    public function test_halaman_prediksi_menautkan_ke_pengingat_token(): void
+    {
+        // Tombol antarhalaman di x-page-header Prediksi Token (izin Luthfan); tampil juga saat belum ada sisa kWh
+        $respons = $this->actingAs($this->penghuni)->get(route('analisis.prediksi'));
+
+        $respons->assertOk();
+        $this->assertMatchesRegularExpression($this->polaTautan(route('pengingat.index'), 'Pengingat Token'), $respons->getContent());
+    }
+
     private function sisa(float $kwh, string $dicatatPada): SisaKwh
     {
         return SisaKwh::factory()->for($this->penghuni)->createQuietly(['sisa_kwh' => $kwh, 'dicatat_pada' => $dicatatPada]);
