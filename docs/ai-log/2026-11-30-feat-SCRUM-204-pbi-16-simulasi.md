@@ -43,3 +43,9 @@ Mulai Tahap 1. Setiap tahap laporkan hasil test + perintah commit. Jangan push.
 </pasted_content id="3591">
 ```
 
+## 21:09 — reyshanaindraputri
+
+```text
+Sudah commit. Selenium: pakai pilihan 1 (cari bulan ini, kalau A2 coba bulan lalu, kalau dua-duanya kosong gagal dengan pesan jelas), DAN tulis di docstring skrip bahwa sebaiknya jalankan php artisan migrate:fresh --seed dulu sebelum tes. Lanjut tahap 2.
+```
+
