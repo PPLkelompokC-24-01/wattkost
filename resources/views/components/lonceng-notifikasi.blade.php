@@ -1,11 +1,14 @@
 {{--
-    Lonceng notifikasi di header (kerangka PR C2, isi lanjutan oleh Luthfan – PBI 31).
-    Hanya dirender kalau route notifikasi.index sudah ada. Badge = jumlah notifikasi belum dibaca:
-    sembunyi kalau 0, "9+" kalau lebih dari 9.
+    Lonceng notifikasi di header (kerangka PR C2, isi oleh Luthfan – PBI 31).
+    Hanya dirender kalau route notifikasi.index sudah ada. Badge = jumlah notifikasi belum dibaca
+    (NotifikasiService::jumlahBelumDibaca): sembunyi kalau 0, "9+" kalau lebih dari 9.
+    Klik → halaman Notifikasi (tanpa dropdown, sesuai spesifikasi).
 --}}
 @if (Route::has('notifikasi.index'))
     @php
-        $belumDibaca = auth()->user()?->unreadNotifications()->count() ?? 0;
+        $user = auth()->user();
+        // User belum tersimpan (mis. factory()->make() di test layout) pasti belum punya notifikasi → tanpa query.
+        $belumDibaca = $user?->exists ? app(\App\Services\NotifikasiService::class)->jumlahBelumDibaca($user) : 0;
     @endphp
     <a href="{{ route('notifikasi.index') }}" aria-label="Notifikasi" data-lonceng-notifikasi
         class="relative size-10 shrink-0 rounded-full bg-glass border border-line grid place-items-center text-white hover:border-aqua">
