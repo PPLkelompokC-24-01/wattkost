@@ -15,6 +15,7 @@
 
 <x-layouts.app title="Prediksi Token Habis">
     <x-page-header sub="Perkiraan kapan token listrikmu habis berdasarkan sisa kWh terakhir.">
+        <x-button variant="secondary" :href="route('pengingat.index')">Pengingat Token</x-button>
         <x-button :href="route('token.index')">Catat Pembelian</x-button>
     </x-page-header>
 
