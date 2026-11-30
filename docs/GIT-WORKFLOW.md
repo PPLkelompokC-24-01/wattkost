@@ -10,6 +10,14 @@ fix/pbi-05-validasi-nominal  ← perbaikan bug
 chore/fondasi-layout         ← kerja fondasi
 ```
 
+**Mulai Sprint 2, nama branch WAJIB diawali kunci Jira** supaya branch, commit, dan PR otomatis tersambung ke story di Jira:
+```
+feat/SCRUM-199-pbi-09-pengingat-token
+fix/SCRUM-205-pbi-19-total-bagian
+chore/SCRUM-214-migration-sprint-2
+```
+Pesan commit: `feat(pbi-09): SCRUM-199 tambah PengingatTokenService`. Judul PR: `SCRUM-199 PBI-09 Pengingat Token`. Nomor story ada di `docs/SPRINT-2-PLAN.md` §2.
+
 Aturan GitHub (Settings → Branches → Branch protection / Rulesets) untuk `main` **dan** `develop`:
 - Require a pull request before merging, **1 approval**
 - Require status checks to pass → pilih job `tests` (CI)
@@ -39,6 +47,8 @@ php artisan test
 git push -u origin feat/pbi-01-kelola-alat
 ```
 Di Claude Code jalankan `/cek-sebelum-pr` sebelum membuka PR.
+
+> **Aturan:** Claude Code tidak pernah menjalankan `git add/commit/push/merge/rebase/reset/revert/cherry-pick/tag` atau membuat/merge PR — Claude hanya menuliskan perintahnya, dan anggota (P1–P4) mengetiknya sendiri satu per satu.
 
 ## Aturan PR
 1. **Kecil.** Idealnya < 400 baris berubah. PBI besar dipecah: (a) model+service+unit test, (b) controller+view+feature test.
