@@ -9,6 +9,7 @@ Tes ini **dijalankan manual oleh anggota di laptop sendiri**. Tes ini tidak ikut
 | `conftest.py` | Kerangka bersama: `BASE_URL`, akun seeder, fungsi `login()`, `buka()`, `tunggu()`, fixture browser, screenshot otomatis saat tes gagal |
 | `test_login.py` | Contoh 1: 5 kasus login (TC-01 s.d. TC-05), memakai fixture `driver` |
 | `test_pbi_23_katalog.py` | Contoh 2: tes PBI lengkap (Katalog Alat, admin + penghuni). **Tiru file ini.** |
+| `test_pbi_20_tantangan_hemat.py` | Tantangan Hemat (admin + penghuni1). 6 tes; tes 1–4 berurutan, jalankan file utuh |
 | `test_pbi_21_leaderboard.py` | Leaderboard (penghuni1, admin, tamu). **Butuh `LeaderboardSeeder`**, lihat bagian 2 |
 | `pytest.ini` | Konfigurasi pytest untuk folder ini |
 | `requirements.txt` | `selenium`, `pytest` |
