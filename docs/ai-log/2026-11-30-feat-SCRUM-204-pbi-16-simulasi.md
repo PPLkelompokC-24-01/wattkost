@@ -49,3 +49,9 @@ Mulai Tahap 1. Setiap tahap laporkan hasil test + perintah commit. Jangan push.
 Sudah commit. Selenium: pakai pilihan 1 (cari bulan ini, kalau A2 coba bulan lalu, kalau dua-duanya kosong gagal dengan pesan jelas), DAN tulis di docstring skrip bahwa sebaiknya jalankan php artisan migrate:fresh --seed dulu sebelum tes. Lanjut tahap 2.
 ```
 
+## 21:16 — reyshanaindraputri
+
+```text
+Sudah commit, lanjut tahap 3. Tambahan: pastikan kurangi_jam tetap wajib kalau alat dipilih (required_with:alat + nullable), dan tambahkan feature test untuk kasus alat dipilih tapi kurangi_jam kosong → error.
+```
+
