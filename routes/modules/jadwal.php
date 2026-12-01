@@ -3,6 +3,7 @@
 // Pemilik: Eca – Jadwal Alat (PBI 28) & Simulasi Pemakaian (PBI 16).
 
 use App\Http\Controllers\JadwalAlatController;
+use App\Http\Controllers\SimulasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
@@ -11,4 +12,7 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'store', 'update', 'destroy'])
         ->parameters(['jadwal-alat' => 'jadwal'])
         ->names('jadwal');
+
+    // PBI 16: form GET, hasil simulasi tidak disimpan
+    Route::get('simulasi-hemat', [SimulasiController::class, 'index'])->name('simulasi.index');
 });

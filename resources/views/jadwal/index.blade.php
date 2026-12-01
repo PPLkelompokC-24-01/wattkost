@@ -4,6 +4,7 @@
 <x-layouts.app title="Jadwal Pemakaian Alat">
     <x-page-header sub="Atur hari dan jam pemakaian alat, lalu lihat perkiraan kWh per minggu">
         <x-button variant="secondary" :href="route('alat.index')">← Alat Listrik</x-button>
+        <x-button variant="secondary" :href="route('simulasi.index')">Coba Simulasi Hemat</x-button>
         @if ($daftarAlat->isNotEmpty())
             <x-button data-buka-modal="modal-tambah">+ Tambah Jadwal</x-button>
         @endif
