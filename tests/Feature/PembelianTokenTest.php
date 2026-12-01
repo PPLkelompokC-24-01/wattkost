@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PatunganToken;
 use App\Models\PembelianToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -253,5 +254,55 @@ class PembelianTokenTest extends TestCase
         $this->actingAs($this->penghuni)->delete(route('token.destroy', $milikOrangLain))->assertForbidden();
 
         $this->assertModelExists($milikOrangLain);
+    }
+
+    // --- Aturan tambahan dari PBI 19 Patungan Token -------------------------------------
+
+    public function test_halaman_punya_tombol_patungan(): void
+    {
+        $this->actingAs($this->penghuni)->get(route('token.index'))
+            ->assertSee('Patungan')
+            ->assertSee(route('patungan.index'), false);
+    }
+
+    public function test_pembelian_yang_dipakai_patungan_tidak_bisa_dihapus(): void
+    {
+        $pembelian = PembelianToken::factory()->for($this->penghuni)->create();
+        $patungan = PatunganToken::factory()->for($this->penghuni)->create(['pembelian_token_id' => $pembelian->id]);
+
+        $this->actingAs($this->penghuni)->delete(route('token.destroy', $pembelian))
+            ->assertRedirect(route('token.index'))
+            ->assertSessionHas('gagal', 'Pembelian ini dipakai di patungan. Hapus patungannya dulu.');
+
+        $this->assertModelExists($pembelian);
+        $this->assertModelExists($patungan);
+    }
+
+    public function test_nominal_pembelian_yang_dipakai_patungan_tidak_bisa_diubah(): void
+    {
+        $pembelian = PembelianToken::factory()->for($this->penghuni)->create(['nominal' => 150000]);
+        PatunganToken::factory()->for($this->penghuni)->create(['pembelian_token_id' => $pembelian->id]);
+
+        $this->actingAs($this->penghuni)
+            ->put(route('token.update', $pembelian), $this->dataValid(['_form' => 'ubah', 'nominal' => 100000]))
+            ->assertSessionHasErrors(['nominal' => 'Pembelian ini dipakai di patungan. Ubah atau hapus patungannya dulu.']);
+
+        $this->assertDatabaseHas('pembelian_token', ['id' => $pembelian->id, 'nominal' => 150000]);
+    }
+
+    public function test_data_lain_pembelian_yang_dipakai_patungan_tetap_bisa_diubah(): void
+    {
+        $pembelian = PembelianToken::factory()->for($this->penghuni)->create(['nominal' => 150000]);
+        PatunganToken::factory()->for($this->penghuni)->create(['pembelian_token_id' => $pembelian->id]);
+
+        // Nominal sama, keterangan & kWh berubah → boleh
+        $this->actingAs($this->penghuni)
+            ->put(route('token.update', $pembelian), $this->dataValid([
+                '_form' => 'ubah', 'nominal' => 150000, 'jumlah_kwh' => 98.9, 'keterangan' => 'Patungan sekamar',
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('token.index'));
+
+        $this->assertDatabaseHas('pembelian_token', ['id' => $pembelian->id, 'nominal' => 150000, 'keterangan' => 'Patungan sekamar']);
     }
 }

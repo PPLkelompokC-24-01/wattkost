@@ -45,6 +45,12 @@ class PembelianTokenController extends Controller
     public function destroy(PembelianToken $pembelian): RedirectResponse
     {
         Gate::authorize('delete', $pembelian);
+
+        // PBI 19: pembelian yang dipakai patungan tidak boleh dihapus (patungan & status lunasnya ikut hilang)
+        if ($pembelian->patunganToken()->exists()) {
+            return redirect()->route('token.index')->with('gagal', 'Pembelian ini dipakai di patungan. Hapus patungannya dulu.');
+        }
+
         $pembelian->delete();
 
         return redirect()->route('token.index')->with('sukses', 'Pembelian token dihapus.');
