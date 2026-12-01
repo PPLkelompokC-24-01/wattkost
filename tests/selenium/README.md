@@ -120,9 +120,17 @@ Kalau ada tes yang gagal, screenshot halaman saat gagal disimpan di `tests/selen
    - `driver`: browser baru belum login, khusus untuk menguji login/tamu
 4. **Tanpa `time.sleep`.** Selalu tunggu kondisi dengan `tunggu(driver).until(EC....)`:
    - `EC.visibility_of_element_located(...)`: elemen tampil (mis. modal terbuka, pesan sukses)
-   - `EC.staleness_of(elemen_lama)`: halaman sudah berganti setelah klik submit
    - `EC.url_contains("/beranda")`: sudah pindah halaman
-   - `EC.alert_is_present()`: dialog `confirm()` (mis. tombol Hapus)
+   - `EC.alert_is_present()`: dialog `confirm()` yang tidak memuat halaman baru
+
+   **Klik yang memuat halaman baru** (submit form, tombol Simpan modal, tombol Hapus, link) pakai
+   `klik_lalu_tunggu_halaman_baru(driver, elemen)` dari `conftest.py`, **jangan** `EC.staleness_of(...)`.
+   `staleness_of` kadang gagal acak di Chrome baru dengan error *"Node with given id does not belong to the document"*.
+   Fungsi ini memasang penanda di halaman lama, klik, lalu menunggu sampai penanda hilang (dokumen baru) dan halaman
+   selesai dimuat. Tetap bekerja walau server mengarahkan kembali ke URL yang sama (mis. gagal validasi).
+   - Tombol dengan dialog `confirm()` (mis. Hapus): `klik_lalu_tunggu_halaman_baru(driver, tombol, konfirmasi=True)`
+   - Jangan dipakai untuk klik yang **tidak** memuat halaman baru (membuka modal, form ditahan validasi HTML5): tes akan
+     menunggu sampai batas waktu lalu gagal `TimeoutException`.
 5. Data yang dibuat tes sebaiknya **dihapus lagi** (lihat `hapus_lewat_ui` di contoh PBI 23), dan namanya dibuat unik (`Uji Selenium <jam>`) supaya tes bisa diulang tanpa `migrate:fresh`.
 6. Selenium tidak bisa membaca status HTTP. Untuk "ditolak 403", cek isi halaman error: `title` berisi "Akses Ditolak", dan `"error 403" in body.text.lower()`.
    **Penting:** `.text` di Selenium mengembalikan teks **sesuai tampilan CSS**. Teks dengan class `uppercase` (mis. label "Error 403") terbaca `"ERROR 403"`. Untuk teks seperti itu, selalu bandingkan dalam huruf kecil (`.lower()`).
@@ -139,7 +147,7 @@ Jalankan: pytest tests/selenium/test_pbi_09_pengingat_token.py -v
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import buka, tunggu
+from conftest import buka, klik_lalu_tunggu_halaman_baru, tunggu
 
 
 def test_penghuni_menyimpan_pengaturan_pengingat(driver_penghuni):
@@ -148,8 +156,7 @@ def test_penghuni_menyimpan_pengaturan_pengingat(driver_penghuni):
     form = driver_penghuni.find_element(By.CSS_SELECTOR, "form[method='POST']")
     form.find_element(By.NAME, "batas_hari").clear()
     form.find_element(By.NAME, "batas_hari").send_keys("3")
-    form.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
-    tunggu(driver_penghuni).until(EC.staleness_of(form))
+    klik_lalu_tunggu_halaman_baru(driver_penghuni, form.find_element(By.CSS_SELECTOR, "button[type='submit']"))
 
     sukses = tunggu(driver_penghuni).until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, "[role='status']"))

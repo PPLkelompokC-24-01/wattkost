@@ -14,7 +14,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 
-from conftest import buka, tunggu
+from conftest import buka, klik_lalu_tunggu_halaman_baru, tunggu
 
 HALAMAN = "/admin/katalog"
 
@@ -36,10 +36,9 @@ def isi_form(form, nama, daya, kategori):
         Select(form.find_element(By.NAME, "kategori")).select_by_visible_text(kategori)
 
 
-def klik_simpan(driver, form):
+def klik_simpan(driver):
     """Tombol Simpan ada di footer modal (di luar <form>, terhubung lewat atribut form=)."""
-    driver.find_element(By.CSS_SELECTOR, "button[form='modal-tambah-form']").click()
-    tunggu(driver).until(EC.staleness_of(form))
+    klik_lalu_tunggu_halaman_baru(driver, driver.find_element(By.CSS_SELECTOR, "button[form='modal-tambah-form']"))
 
 
 def hapus_lewat_ui(driver, nama):
@@ -48,9 +47,7 @@ def hapus_lewat_ui(driver, nama):
     tombol = driver.find_elements(By.XPATH, f"//tr[td[normalize-space()='{nama}']]//button[normalize-space()='Hapus']")
     if not tombol:
         return
-    tombol[0].click()
-    tunggu(driver).until(EC.alert_is_present()).accept()
-    tunggu(driver).until(EC.staleness_of(tombol[0]))
+    klik_lalu_tunggu_halaman_baru(driver, tombol[0], konfirmasi=True)  # terima dialog confirm() dulu
 
 
 # --- tes ------------------------------------------------------------------------------
@@ -73,7 +70,7 @@ def test_admin_tambah_alat_valid(driver_admin):
     try:
         form = buka_modal_tambah(driver_admin)
         isi_form(form, nama, "350", "Dapur")
-        klik_simpan(driver_admin, form)
+        klik_simpan(driver_admin)
 
         sukses = tunggu(driver_admin).until(EC.visibility_of_element_located((By.CSS_SELECTOR, "[role='status']")))
         assert "Alat standar berhasil ditambahkan." in sukses.text
@@ -90,8 +87,8 @@ def test_admin_tambah_alat_tidak_valid(driver_admin):
     buka(driver_admin, HALAMAN)
     jumlah_awal = len(driver_admin.find_elements(By.CSS_SELECTOR, "table tbody tr"))
 
-    form = buka_modal_tambah(driver_admin)
-    klik_simpan(driver_admin, form)  # semua isian kosong
+    buka_modal_tambah(driver_admin)
+    klik_simpan(driver_admin)  # semua isian kosong
 
     # Gagal validasi → halaman dimuat ulang dan modal tambah terbuka lagi berisi pesan error.
     modal = tunggu(driver_admin).until(EC.visibility_of_element_located((By.ID, "modal-tambah")))
