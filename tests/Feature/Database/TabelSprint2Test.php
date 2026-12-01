@@ -271,7 +271,7 @@ class TabelSprint2Test extends TestCase
         $this->assertSame(2, Tantangan::where('jenis_target', Tantangan::JENIS_PERSEN_HEMAT)->count());
         $this->assertTrue(Tantangan::where('judul', 'Hemat 10% Bulan Ini')->first()->pembuat->isAdmin());
 
-        $this->assertSame(2, Faq::count());
+        $this->assertSame(6, Faq::count());
     }
 
     public function test_tantangan_seeder_tanpa_admin_tidak_error(): void
