@@ -42,6 +42,23 @@ class SimulasiTest extends TestCase
         return $this->actingAs($sebagai ?? $this->penghuni)->get(route('simulasi.index', $query));
     }
 
+    /** Jalan masuk ke halaman simulasi: tombol di header Estimasi Konsumsi (harian & bulanan) dan Jadwal Alat. */
+    public function test_halaman_konsumsi_dan_jadwal_punya_tautan_ke_simulasi(): void
+    {
+        $halaman = [
+            route('konsumsi.index', ['periode' => 'harian']),
+            route('konsumsi.index', ['periode' => 'bulanan']),
+            route('jadwal.index'),
+        ];
+
+        foreach ($halaman as $url) {
+            $this->actingAs($this->penghuni)->get($url)
+                ->assertOk()
+                ->assertSee('href="'.route('simulasi.index').'"', false)
+                ->assertSee('Coba Simulasi Hemat');
+        }
+    }
+
     public function test_tamu_diarahkan_ke_login(): void
     {
         $this->get(route('simulasi.index'))->assertRedirect(route('login'));

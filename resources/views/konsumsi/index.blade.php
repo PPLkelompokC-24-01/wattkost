@@ -26,6 +26,7 @@
         @else
             <x-pilih-bulan />
         @endif
+        <x-button variant="secondary" :href="route('simulasi.index')">Coba Simulasi Hemat</x-button>
     </x-page-header>
 
     @if (! $adaPemakaian)
