@@ -9,6 +9,8 @@ Tes ini **dijalankan manual oleh anggota di laptop sendiri**. Tes ini tidak ikut
 | `conftest.py` | Kerangka bersama: `BASE_URL`, akun seeder, fungsi `login()`, `buka()`, `tunggu()`, fixture browser, screenshot otomatis saat tes gagal |
 | `test_login.py` | Contoh 1: 5 kasus login (TC-01 s.d. TC-05), memakai fixture `driver` |
 | `test_pbi_23_katalog.py` | Contoh 2: tes PBI lengkap (Katalog Alat, admin + penghuni). **Tiru file ini.** |
+| `test_pbi_20_tantangan_hemat.py` | Tantangan Hemat (admin + penghuni1). 6 tes; tes 1–4 berurutan, jalankan file utuh |
+| `test_pbi_21_leaderboard.py` | Leaderboard (penghuni1, admin, tamu). **Butuh `LeaderboardSeeder`**, lihat bagian 2 |
 | `pytest.ini` | Konfigurasi pytest untuk folder ini |
 | `requirements.txt` | `selenium`, `pytest` |
 | `hasil/` | Screenshot tes yang gagal (dibuat otomatis, tidak di-commit) |
@@ -65,6 +67,20 @@ php artisan migrate:fresh --seed
 > `migrate:fresh` menghapus semua data di database **lokalmu**. Jangan jalankan di database orang lain.
 
 Akun dari `UserSeeder`: `admin@wattkost.test`, `penghuni1@wattkost.test`, `penghuni2@wattkost.test`.
+
+### Data tambahan PBI 21 Leaderboard
+
+`test_pbi_21_leaderboard.py` butuh poin tantangan beberapa penghuni. Seeder-nya **tidak** ikut `--seed`, jadi jalankan manual **setelah** `migrate:fresh --seed`:
+
+```bash
+php artisan migrate:fresh --seed
+php artisan db:seed --class=LeaderboardSeeder
+```
+
+- Seeder membuat `penghuni3`–`penghuni5@wattkost.test` dengan sandi yang sama dengan akun `UserSeeder` (hash sandi penghuni1 disalin, sandinya tidak ditulis di seeder), lalu memberi poin ke penghuni1–5. Admin tidak diberi poin.
+- Kalau `penghuni1` belum ada, seeder berhenti dengan pesan untuk menjalankan `migrate:fresh --seed` dulu.
+- Aman dijalankan berkali-kali (tidak membuat data ganda). Tanggal poin relatif ke hari ini; isi tab **Semua** selalu sama: peringkat 1, 2 (Saya), 2, 4, 5. Isi tab Minggu dan Bulan bisa sama kalau dijalankan di awal bulan atau hari Senin.
+- Nama samaran (`Penghuni #XXXX`) bergantung `APP_KEY` tiap laptop, jadi tes tidak mengecek kode samaran tertentu.
 
 ## 3. Set sandi akun uji
 
@@ -191,6 +207,7 @@ Selektor yang bisa dipakai tanpa mengubah view:
 | `test_login.py` | 4 (TC-01, 02, 04, 05; TC-03 ditolak validasi browser, tidak terkirim). Jangan diulang dalam 1 menit |
 | `test_pbi_23_katalog.py` | 2 (admin 1, penghuni1 1) |
 | `test_pbi_20_tantangan_hemat.py` | 2 (admin 1, penghuni1 1) |
+| `test_pbi_21_leaderboard.py` | 2 (penghuni1 1, admin 1; tes tamu tanpa login) |
 
 Kalau terblokir (halaman "429 Too Many Requests", atau fixture gagal dengan pesan throttle), kosongkan cache rate limiter:
 

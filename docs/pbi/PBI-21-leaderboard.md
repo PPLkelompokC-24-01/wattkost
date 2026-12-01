@@ -59,6 +59,16 @@ public function namaSamaran(User $user): string;
 ## Test wajib
 Feature: tamu → login; halaman tampil; `test_periode_minggu_bulan_semua`; `test_nama_asli_dan_email_tidak_tampil` (`assertDontSee` nama & email user lain); `test_admin_tidak_masuk_peringkat`; `test_empty_state`. Unit `LeaderboardServiceTest`: contoh angka di atas + nama samaran stabil.
 
+## Keputusan
+| No | Tanggal | Oleh | Keputusan |
+|---|---|---|---|
+| 1 | 29 Nov 2026 | PO | Catatan "Peringkat X dari Y" di kartu Total Poin halaman Tantangan memakai periode **`semua`** (sama dengan `totalPoin()`). Y = jumlah penghuni dengan poin > 0 (`HasilLeaderboard::totalPeserta`). Kalau poin saya 0 → "Belum masuk peringkat". |
+| 2 | 29 Nov 2026 | PO | Peringkat sama **hanya** ditentukan poin (1, 2, 2, 4). `jumlahBerhasil` lalu `user_id` hanya untuk urutan tampil; poin sama tetapi jumlahBerhasil berbeda tetap peringkat sama. |
+| 3 | 29 Nov 2026 | PO | `LeaderboardSeeder` terpisah, **tidak** didaftarkan di `DatabaseSeeder`. Dijalankan manual: `php artisan db:seed --class=LeaderboardSeeder` (ditulis di README Selenium dan docstring skrip Selenium). Akun dummy `penghuni3`–`penghuni5@wattkost.test` memakai sandi yang sama dengan `UserSeeder` (diambil dari sana, tidak ditulis ulang). |
+| 4 | 29 Nov 2026 | PO | Admin boleh membuka `/leaderboard`, tetapi tidak masuk peringkat dan tidak tampil sebagai "Saya". Nama samaran yang kembar (4 digit hex) dibiarkan. |
+| 5 | 29 Nov 2026 | PO | Catatan peringkat di kartu Total Poin (`LeaderboardService::catatanPeringkat()`) **tidak** memanggil `nilaiSemuaYangSelesai()`, jadi bisa sedikit tertinggal (peserta user lain yang sudah lewat tanggal selesai belum dinilai). Diterima. Alasan: halaman Tantangan hanya menilai peserta milik sendiri (PBI 20, `test_progres_hanya_milik_sendiri`); penilaian semua user terjadi saat Leaderboard dibuka (`peringkat()`). Test PBI 20 tidak diubah. |
+| 6 | 29 Nov 2026 | PO | Tambahan tampilan di luar desain, disetujui: (a) kartu podium menampilkan "N tantangan berhasil" sebagai pengganti baris "Kamar"; (b) tombol "← Tantangan" di `x-page-header` untuk kembali ke halaman Tantangan; (c) teks keterangan "Peringkat poin tantangan semua penghuni. Nama disamarkan untuk menjaga privasi." |
+
 ## Skenario Selenium (`tests/selenium/test_pbi_21_leaderboard.py`)
 Siapkan poin lewat `LeaderboardSeeder` (Tika): beberapa peserta berhasil dengan `dinilai_pada` bulan ini.
 1. Login penghuni1 → Tantangan → "Leaderboard →" → podium dan tabel tampil, baris "Saya" ditebalkan.
