@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tantangan hemat (PBI 20): ikut, nilai, progres, total poin. Rumus di docs/pbi/PBI-20-tantangan-hemat.md.
@@ -42,6 +43,20 @@ final class TantanganService
             'status' => PesertaTantangan::STATUS_BERJALAN,
             'poin_didapat' => 0,
         ]);
+    }
+
+    /**
+     * Keputusan no. 8 (klik ganda): cek A1 + simpan dalam satu transaksi yang mengunci baris user.
+     * Request kedua dari user yang sama menunggu request pertama commit, lalu melihat baris yang sudah ada.
+     * null = masih ada keikutsertaan berjalan di tantangan ini (tidak disimpan).
+     */
+    public function ikutiJikaBelumBerjalan(User $user, Tantangan $tantangan, ?CarbonInterface $hariIni = null): ?PesertaTantangan
+    {
+        return DB::transaction(function () use ($user, $tantangan, $hariIni) {
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+            return $this->sedangBerjalan($user, $tantangan) ? null : $this->ikuti($user, $tantangan, $hariIni);
+        });
     }
 
     /** A1: user masih punya keikutsertaan berjalan di tantangan yang sama → tidak boleh ikut lagi. */

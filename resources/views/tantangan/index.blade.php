@@ -16,8 +16,9 @@
         @endif
     </x-page-header>
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        <div class="lg:col-span-2">
+    {{-- Keputusan no. 7: admin melihat pratinjau tanpa panel samping (poin & keikutsertaan khusus penghuni) --}}
+    <div @class(['grid gap-6', 'lg:grid-cols-3' => $bisaIkut])>
+        <div @class(['lg:col-span-2' => $bisaIkut])>
             @if ($tab === 'tersedia')
                 @if ($tersedia->isEmpty())
                     <x-card>
@@ -30,6 +31,7 @@
                             @include('tantangan.partials.kartu', [
                                 'mode' => 'tersedia',
                                 'berjalan' => in_array($tantangan->id, $idBerjalan, true),
+                                'bisaIkut' => $bisaIkut,
                             ])
                         @endforeach
                     </div>
@@ -68,6 +70,7 @@
             @endif
         </div>
 
+        @if ($bisaIkut)
         <div class="flex flex-col gap-6">
             {{-- Catatan "Peringkat X dari Y" (periode semua) — PBI 21 Keputusan no. 1 & 5 --}}
             <x-stat-card label="Total Poin Saya" :value="angka($totalPoin, 0).' poin'" :note="$catatanPeringkat"
@@ -87,5 +90,6 @@
                 @endforelse
             </x-card>
         </div>
+        @endif
     </div>
 </x-layouts.app>

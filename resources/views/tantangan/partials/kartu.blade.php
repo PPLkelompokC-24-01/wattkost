@@ -5,11 +5,13 @@
     $peserta    PesertaTantangan (mode diikuti & selesai)
     $progres    hasil TantanganService::progres() (mode diikuti)
     $berjalan   bool, A1: sudah diikuti & masih berjalan (mode tersedia)
+    $bisaIkut   bool, Keputusan no. 7: false untuk admin (pratinjau, tanpa tombol Ikuti)
 --}}
 @php
     $peserta ??= null;
     $progres ??= null;
     $berjalan ??= false;
+    $bisaIkut ??= true;
 @endphp
 
 <x-card class="flex flex-col" data-tantangan="{{ $tantangan->judul }}">
@@ -45,13 +47,18 @@
 
     <div class="mt-auto pt-4">
         @if ($mode === 'tersedia')
-            @if ($berjalan)
+            @if (! $bisaIkut)
+                {{-- Keputusan no. 7: admin hanya melihat pratinjau --}}
+                <x-button disabled class="disabled:opacity-50 disabled:cursor-not-allowed">Khusus penghuni</x-button>
+            @elseif ($berjalan)
                 {{-- A1: masih berjalan → tombol nonaktif --}}
                 <x-button disabled class="disabled:opacity-50 disabled:cursor-not-allowed">Sudah diikuti</x-button>
             @else
-                <form method="POST" action="{{ route('tantangan.ikuti', $tantangan) }}">
+                {{-- Keputusan no. 8: tombol dinonaktifkan saat form dikirim (cegah klik ganda; server tetap mengecek) --}}
+                <form method="POST" action="{{ route('tantangan.ikuti', $tantangan) }}"
+                    onsubmit="this.querySelector('[type=submit]').disabled = true">
                     @csrf
-                    <x-button type="submit">Ikuti</x-button>
+                    <x-button type="submit" class="disabled:opacity-50 disabled:cursor-not-allowed">Ikuti</x-button>
                 </form>
             @endif
         @elseif ($mode === 'diikuti')
