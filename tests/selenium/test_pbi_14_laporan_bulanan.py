@@ -20,7 +20,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 
-from conftest import buka, tunggu
+from conftest import buka, halaman_baru_dimuat, klik_lalu_tunggu_halaman_baru, tunggu
 
 HALAMAN = "/laporan"
 NAMA_BULAN = [
@@ -42,12 +42,15 @@ def tombol_unduh(driver):
 
 
 def pilih_bulan_paling_lama(driver):
-    """Pilih opsi terakhir di x-pilih-bulan (11 bulan lalu, tanpa data seeder). Form terkirim otomatis."""
-    kolom = driver.find_element(By.NAME, "bulan")
-    pilihan = Select(kolom)
+    """
+    Pilih opsi terakhir di x-pilih-bulan (11 bulan lalu, tanpa data seeder). Form terkirim otomatis saat
+    pilihan berubah (bukan klik), jadi penanda halaman lama dipasang manual seperti klik_lalu_tunggu_halaman_baru().
+    """
+    pilihan = Select(driver.find_element(By.NAME, "bulan"))
     teks = pilihan.options[-1].text
+    driver.execute_script("window.__penandaHalamanLama = true;")
     pilihan.select_by_index(len(pilihan.options) - 1)
-    tunggu(driver).until(EC.staleness_of(kolom))
+    tunggu(driver).until(halaman_baru_dimuat)
     return teks
 
 
@@ -70,8 +73,7 @@ def test_1_ringkasan_bulan_berjalan_tampil(driver_penghuni):
 
     # Menu sidebar "Laporan"
     tautan = d.find_element(By.CSS_SELECTOR, "aside a[href$='/laporan']")
-    tautan.click()
-    tunggu(d).until(EC.staleness_of(tautan))
+    klik_lalu_tunggu_halaman_baru(d, tautan)
     assert d.title.startswith("Laporan Bulanan")
 
     pilihan = Select(d.find_element(By.NAME, "bulan"))
