@@ -9,6 +9,7 @@ use App\Models\Tantangan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -141,6 +142,83 @@ class TantanganTest extends TestCase
         $this->assertSame(1, $this->user->pesertaTantangan()->count());
         // A1: tombol Ikuti nonaktif
         $this->get(route('tantangan.index'))->assertOk()->assertSee('Sudah diikuti');
+    }
+
+    /** Keputusan no. 8: klik ganda "Ikuti" → hanya 1 baris berjalan. */
+    public function test_klik_ganda_hanya_membuat_satu_peserta(): void
+    {
+        $tantangan = Tantangan::factory()->create(['durasi_hari' => 7]);
+        $this->actingAs($this->user);
+
+        $this->post(route('tantangan.ikuti', $tantangan))->assertSessionHas('sukses');
+        $this->post(route('tantangan.ikuti', $tantangan))
+            ->assertRedirect(route('tantangan.index'))
+            ->assertSessionHas('gagal', 'Kamu sudah mengikuti tantangan ini dan masih berjalan.');
+
+        $this->assertSame(1, $this->user->pesertaTantangan()->where('status', PesertaTantangan::STATUS_BERJALAN)->count());
+    }
+
+    /**
+     * Keputusan no. 8: cek A1 + simpan terjadi dalam satu transaksi setelah baris user dikunci (lockForUpdate),
+     * jadi 2 request yang hampir bersamaan diproses bergantian. Request yang benar-benar paralel tidak bisa
+     * disimulasikan di PHPUnit (satu proses, SQLite); test ini memastikan urutan & transaksinya.
+     */
+    public function test_ikut_dicek_dan_disimpan_dalam_satu_transaksi_terkunci(): void
+    {
+        $tantangan = Tantangan::factory()->create();
+        $query = [];
+        $awal = DB::transactionLevel(); // RefreshDatabase sudah membuka 1 transaksi
+        DB::listen(function ($q) use (&$query, $awal) {
+            $query[] = ['sql' => strtolower($q->sql), 'transaksi' => DB::transactionLevel() - $awal];
+        });
+
+        $this->actingAs($this->user)->post(route('tantangan.ikuti', $tantangan))->assertSessionHas('sukses');
+
+        $kunci = collect($query)->search(fn ($q) => str_contains($q['sql'], 'from "users"') && $q['transaksi'] > 0);
+        $cek = collect($query)->search(fn ($q) => str_contains($q['sql'], 'select exists') && $q['transaksi'] > 0);
+        $simpan = collect($query)->search(fn ($q) => str_starts_with($q['sql'], 'insert into "peserta_tantangan"') && $q['transaksi'] > 0);
+
+        $this->assertNotFalse($kunci, 'Baris user tidak dikunci di dalam transaksi');
+        $this->assertNotFalse($cek, 'Cek "sedang berjalan" tidak di dalam transaksi');
+        $this->assertNotFalse($simpan, 'Insert peserta tidak di dalam transaksi');
+        $this->assertTrue($kunci < $cek && $cek < $simpan, 'Urutan harus: kunci user → cek → simpan');
+    }
+
+    public function test_tombol_ikuti_dinonaktifkan_saat_dikirim(): void
+    {
+        Tantangan::factory()->create();
+
+        $this->actingAs($this->user)
+            ->get(route('tantangan.index'))
+            ->assertOk()
+            ->assertSee('onsubmit="this.querySelector(\'[type=submit]\').disabled = true"', false);
+    }
+
+    // ---------- Admin (Keputusan no. 7) ----------
+
+    public function test_admin_tidak_bisa_ikut_tantangan(): void
+    {
+        $tantangan = Tantangan::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('tantangan.ikuti', $tantangan))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('peserta_tantangan', 0);
+    }
+
+    public function test_admin_melihat_halaman_tanpa_tombol_ikuti(): void
+    {
+        $tantangan = Tantangan::factory()->create(['judul' => 'Pratinjau Admin']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('tantangan.index'))
+            ->assertOk()
+            ->assertSee('Pratinjau Admin')
+            ->assertSee('Khusus penghuni')
+            ->assertDontSee(route('tantangan.ikuti', $tantangan))
+            ->assertDontSee('Total Poin Saya')
+            ->assertDontSee('Sedang Diikuti');
     }
 
     public function test_boleh_ikut_lagi_setelah_tantangan_selesai(): void

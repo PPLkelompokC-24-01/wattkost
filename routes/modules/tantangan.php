@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\TantanganController as AdminTantanganController;
+use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\TantanganController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,8 +9,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/tantangan', [TantanganController::class, 'index'])->name('tantangan.index');
+    // Keputusan no. 7: hanya penghuni yang boleh ikut; admin → 403.
     Route::post('/tantangan/{tantangan}/ikuti', [TantanganController::class, 'ikuti'])
-        ->whereNumber('tantangan')->name('tantangan.ikuti');
+        ->middleware('role:penghuni')->whereNumber('tantangan')->name('tantangan.ikuti');
+    Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {

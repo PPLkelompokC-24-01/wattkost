@@ -23,7 +23,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 
-from conftest import buka, tunggu
+from conftest import buka, klik_lalu_tunggu_halaman_baru, tunggu
 
 HALAMAN_ADMIN = "/admin/tantangan"
 HALAMAN_PENGHUNI = "/tantangan"
@@ -48,8 +48,7 @@ def cari_baris(driver, judul):
         berikutnya = driver.find_elements(By.XPATH, "//a[normalize-space()='Berikutnya']")
         if not berikutnya:
             return None
-        berikutnya[0].click()
-        tunggu(driver).until(EC.staleness_of(berikutnya[0]))
+        klik_lalu_tunggu_halaman_baru(driver, berikutnya[0])
 
 
 def kartu(driver, judul):
@@ -65,9 +64,7 @@ def pesan(driver, role):
 
 def klik_simpan(driver, id_modal):
     """Tombol Simpan ada di footer modal (di luar <form>, terhubung lewat atribut form=)."""
-    form = driver.find_element(By.ID, f"{id_modal}-form")
-    driver.find_element(By.CSS_SELECTOR, f"button[form='{id_modal}-form']").click()
-    tunggu(driver).until(EC.staleness_of(form))
+    klik_lalu_tunggu_halaman_baru(driver, driver.find_element(By.CSS_SELECTOR, f"button[form='{id_modal}-form']"))
 
 
 # --- tes ------------------------------------------------------------------------------
@@ -101,8 +98,7 @@ def test_2_penghuni_ikuti_tantangan(driver_penghuni):
     k = kartu(driver_penghuni, JUDUL)
     assert k is not None, f"Kartu {JUDUL} tidak ada di tab Tersedia — test 1 sudah lulus?"
     tombol = k.find_element(By.XPATH, ".//button[normalize-space()='Ikuti']")
-    tombol.click()
-    tunggu(driver_penghuni).until(EC.staleness_of(tombol))
+    klik_lalu_tunggu_halaman_baru(driver_penghuni, tombol)
 
     assert "tab=diikuti" in driver_penghuni.current_url
     assert f"Kamu mulai mengikuti tantangan {JUDUL}." in pesan(driver_penghuni, "status")
@@ -127,9 +123,7 @@ def test_4_admin_hapus_ditolak_lalu_nonaktifkan(driver_admin, driver_penghuni):
     baris = cari_baris(driver_admin, JUDUL)
     assert baris is not None, f"Baris {JUDUL} tidak ada — test 1 sudah lulus?"
     hapus = baris.find_element(By.XPATH, ".//button[normalize-space()='Hapus']")
-    hapus.click()
-    tunggu(driver_admin).until(EC.alert_is_present()).accept()
-    tunggu(driver_admin).until(EC.staleness_of(hapus))
+    klik_lalu_tunggu_halaman_baru(driver_admin, hapus, konfirmasi=True)  # terima confirm(), lalu tunggu halaman baru
 
     assert "sudah punya peserta, jadi tidak bisa dihapus" in pesan(driver_admin, "alert")
     baris = cari_baris(driver_admin, JUDUL)

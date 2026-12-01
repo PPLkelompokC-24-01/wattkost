@@ -9,6 +9,8 @@ Tes ini **dijalankan manual oleh anggota di laptop sendiri**. Tes ini tidak ikut
 | `conftest.py` | Kerangka bersama: `BASE_URL`, akun seeder, fungsi `login()`, `buka()`, `tunggu()`, fixture browser, screenshot otomatis saat tes gagal |
 | `test_login.py` | Contoh 1: 5 kasus login (TC-01 s.d. TC-05), memakai fixture `driver` |
 | `test_pbi_23_katalog.py` | Contoh 2: tes PBI lengkap (Katalog Alat, admin + penghuni). **Tiru file ini.** |
+| `test_pbi_20_tantangan_hemat.py` | Tantangan Hemat (admin + penghuni1). 6 tes; tes 1–4 berurutan, jalankan file utuh |
+| `test_pbi_21_leaderboard.py` | Leaderboard (penghuni1, admin, tamu). **Butuh `LeaderboardSeeder`**, lihat bagian 2 |
 | `pytest.ini` | Konfigurasi pytest untuk folder ini |
 | `requirements.txt` | `selenium`, `pytest` |
 | `hasil/` | Screenshot tes yang gagal (dibuat otomatis, tidak di-commit) |
@@ -66,6 +68,20 @@ php artisan migrate:fresh --seed
 
 Akun dari `UserSeeder`: `admin@wattkost.test`, `penghuni1@wattkost.test`, `penghuni2@wattkost.test`.
 
+### Data tambahan PBI 21 Leaderboard
+
+`test_pbi_21_leaderboard.py` butuh poin tantangan beberapa penghuni. Seeder-nya **tidak** ikut `--seed`, jadi jalankan manual **setelah** `migrate:fresh --seed`:
+
+```bash
+php artisan migrate:fresh --seed
+php artisan db:seed --class=LeaderboardSeeder
+```
+
+- Seeder membuat `penghuni3`–`penghuni5@wattkost.test` dengan sandi yang sama dengan akun `UserSeeder` (hash sandi penghuni1 disalin, sandinya tidak ditulis di seeder), lalu memberi poin ke penghuni1–5. Admin tidak diberi poin.
+- Kalau `penghuni1` belum ada, seeder berhenti dengan pesan untuk menjalankan `migrate:fresh --seed` dulu.
+- Aman dijalankan berkali-kali (tidak membuat data ganda). Tanggal poin relatif ke hari ini; isi tab **Semua** selalu sama: peringkat 1, 2 (Saya), 2, 4, 5. Isi tab Minggu dan Bulan bisa sama kalau dijalankan di awal bulan atau hari Senin.
+- Nama samaran (`Penghuni #XXXX`) bergantung `APP_KEY` tiap laptop, jadi tes tidak mengecek kode samaran tertentu.
+
 ## 3. Set sandi akun uji
 
 Sandi **tidak boleh ditulis di skrip** (repo publik). Tes membacanya dari variabel lingkungan `WATTKOST_SANDI_UJI`. Set di terminal yang akan menjalankan pytest (berlaku sampai terminal ditutup):
@@ -120,9 +136,17 @@ Kalau ada tes yang gagal, screenshot halaman saat gagal disimpan di `tests/selen
    - `driver`: browser baru belum login, khusus untuk menguji login/tamu
 4. **Tanpa `time.sleep`.** Selalu tunggu kondisi dengan `tunggu(driver).until(EC....)`:
    - `EC.visibility_of_element_located(...)`: elemen tampil (mis. modal terbuka, pesan sukses)
-   - `EC.staleness_of(elemen_lama)`: halaman sudah berganti setelah klik submit
    - `EC.url_contains("/beranda")`: sudah pindah halaman
-   - `EC.alert_is_present()`: dialog `confirm()` (mis. tombol Hapus)
+   - `EC.alert_is_present()`: dialog `confirm()` yang tidak memuat halaman baru
+
+   **Klik yang memuat halaman baru** (submit form, tombol Simpan modal, tombol Hapus, link) pakai
+   `klik_lalu_tunggu_halaman_baru(driver, elemen)` dari `conftest.py`, **jangan** `EC.staleness_of(...)`.
+   `staleness_of` kadang gagal acak di Chrome baru dengan error *"Node with given id does not belong to the document"*.
+   Fungsi ini memasang penanda di halaman lama, klik, lalu menunggu sampai penanda hilang (dokumen baru) dan halaman
+   selesai dimuat. Tetap bekerja walau server mengarahkan kembali ke URL yang sama (mis. gagal validasi).
+   - Tombol dengan dialog `confirm()` (mis. Hapus): `klik_lalu_tunggu_halaman_baru(driver, tombol, konfirmasi=True)`
+   - Jangan dipakai untuk klik yang **tidak** memuat halaman baru (membuka modal, form ditahan validasi HTML5): tes akan
+     menunggu sampai batas waktu lalu gagal `TimeoutException`.
 5. Data yang dibuat tes sebaiknya **dihapus lagi** (lihat `hapus_lewat_ui` di contoh PBI 23), dan namanya dibuat unik (`Uji Selenium <jam>`) supaya tes bisa diulang tanpa `migrate:fresh`.
 6. Selenium tidak bisa membaca status HTTP. Untuk "ditolak 403", cek isi halaman error: `title` berisi "Akses Ditolak", dan `"error 403" in body.text.lower()`.
    **Penting:** `.text` di Selenium mengembalikan teks **sesuai tampilan CSS**. Teks dengan class `uppercase` (mis. label "Error 403") terbaca `"ERROR 403"`. Untuk teks seperti itu, selalu bandingkan dalam huruf kecil (`.lower()`).
@@ -139,7 +163,7 @@ Jalankan: pytest tests/selenium/test_pbi_09_pengingat_token.py -v
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import buka, tunggu
+from conftest import buka, klik_lalu_tunggu_halaman_baru, tunggu
 
 
 def test_penghuni_menyimpan_pengaturan_pengingat(driver_penghuni):
@@ -148,8 +172,7 @@ def test_penghuni_menyimpan_pengaturan_pengingat(driver_penghuni):
     form = driver_penghuni.find_element(By.CSS_SELECTOR, "form[method='POST']")
     form.find_element(By.NAME, "batas_hari").clear()
     form.find_element(By.NAME, "batas_hari").send_keys("3")
-    form.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
-    tunggu(driver_penghuni).until(EC.staleness_of(form))
+    klik_lalu_tunggu_halaman_baru(driver_penghuni, form.find_element(By.CSS_SELECTOR, "button[type='submit']"))
 
     sukses = tunggu(driver_penghuni).until(
         EC.visibility_of_element_located((By.CSS_SELECTOR, "[role='status']"))
@@ -184,6 +207,7 @@ Selektor yang bisa dipakai tanpa mengubah view:
 | `test_login.py` | 4 (TC-01, 02, 04, 05; TC-03 ditolak validasi browser, tidak terkirim). Jangan diulang dalam 1 menit |
 | `test_pbi_23_katalog.py` | 2 (admin 1, penghuni1 1) |
 | `test_pbi_20_tantangan_hemat.py` | 2 (admin 1, penghuni1 1) |
+| `test_pbi_21_leaderboard.py` | 2 (penghuni1 1, admin 1; tes tamu tanpa login) |
 
 Kalau terblokir (halaman "429 Too Many Requests", atau fixture gagal dengan pesan throttle), kosongkan cache rate limiter:
 

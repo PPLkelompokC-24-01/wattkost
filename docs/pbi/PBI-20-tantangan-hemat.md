@@ -79,7 +79,7 @@ Penghuni (middleware `auth`):
 | Method | URL | Name |
 |---|---|---|
 | GET | /tantangan?tab=tersedia | tantangan.index |
-| POST | /tantangan/{tantangan}/ikuti | tantangan.ikuti |
+| POST | /tantangan/{tantangan}/ikuti | tantangan.ikuti (+ `role:penghuni`, Keputusan no. 7) |
 
 Admin (middleware `auth` + `role:admin`, prefix `admin`, name `admin.`):
 `Route::resource('tantangan', Admin\TantanganController::class)->only(['index', 'store', 'update', 'destroy'])` → `admin.tantangan.*`, modal, ubah via `?ubah={id}`.
@@ -119,6 +119,8 @@ Tamu → login; **penghuni → 403** di admin; admin tambah valid / tidak valid 
 | 4 | 28 Nov 2026 | PO | `persen_hemat` yang datanya cukup dan punya pembanding, tetapi `kwhPeriode > kwhSebelum × (1 − nilai_target ÷ 100)` → gagal dengan catatan "Target tidak tercapai". |
 | 5 | 28 Nov 2026 | PO | Urutan cek penilaian (kedua jenis): "Data kurang" dicek lebih dulu. Baru setelah itu `maks_kwh_harian` → "Ada hari melebihi batas"; `persen_hemat` → "Tidak ada data pembanding", lalu "Target tidak tercapai". |
 | 6 | 28 Nov 2026 | PO | Teks target di kartu & tabel admin (`tantangan/partials/target.blade.php`): `maks_kwh_harian` → "Maks. 6 kWh/hari" (sesuai desain); `persen_hemat` → "Hemat 10% dari 7 hari sebelumnya" (beda dari desain "≤ 78 kWh/bulan", karena batas kWh berbeda per penghuni). Kartu juga menampilkan deskripsi (kalau ada) dan baris Periode di tab Diikuti & Selesai. |
+| 7 | 1 Des 2026 | PO | (Review PR #39) Hanya **penghuni** yang boleh ikut tantangan: route `tantangan.ikuti` diberi `role:penghuni` → admin POST ikuti = 403. Admin tetap boleh membuka `/tantangan` sebagai **pratinjau**: tombol diganti tombol nonaktif "Khusus penghuni", panel "Total Poin Saya" & "Sedang Diikuti" disembunyikan. Test: `test_admin_tidak_bisa_ikut_tantangan`, `test_admin_melihat_halaman_tanpa_tombol_ikuti`. |
+| 8 | 1 Des 2026 | PO | (Review PR #39) Klik ganda "Ikuti" tidak boleh membuat 2 baris berjalan. Server: `TantanganService::ikutiJikaBelumBerjalan()` mengecek A1 + menyimpan dalam satu `DB::transaction` setelah baris user dikunci (`lockForUpdate`) — tanpa unique index karena satu user boleh punya beberapa baris untuk tantangan yang sama (ikut lagi setelah selesai). Tampilan: tombol Ikuti dinonaktifkan saat form dikirim (`onsubmit`). Test: `test_klik_ganda_hanya_membuat_satu_peserta`, `test_ikut_dicek_dan_disimpan_dalam_satu_transaksi_terkunci`, `test_tombol_ikuti_dinonaktifkan_saat_dikirim`. |
 
 ## Skenario Selenium (`tests/selenium/test_pbi_20_tantangan_hemat.py`)
 1. Login admin → Tantangan → tambah "Uji Selenium" (maks_kwh_harian 5, 3 hari, 50 poin) → baris muncul.
