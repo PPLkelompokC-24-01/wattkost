@@ -39,3 +39,25 @@ Catatan:
 </pasted_content id="cfc8">
 ```
 
+## 07:56 — habiebiegilang
+
+```text
+<pasted_content id="cfc8">
+Lanjut Tahap C PBI 22: buat tests/selenium/test_pbi_22_deteksi_lonjakan.py sesuai "Skenario Selenium" di docs/pbi/PBI-22-deteksi-lonjakan.md dan tests/selenium/README.md. Buat rencana dulu, jangan menulis kode sebelum saya setujui.
+
+Catatan:
+- Perbaikan Tika sudah merge: pakai klik_lalu_tunggu_halaman_baru() dari conftest, jangan buat salinan sendiri. Jangan ubah conftest.py.
+- Docstring: sebelum SETIAP run wajib php artisan migrate:fresh --seed, lalu php artisan db:seed --class=LonjakanSeeder, lalu php artisan cache:clear.
+- Langkah 1: isi Rice cooker 5 jam + AC 1/2 PK 4 jam (total di atas ambang 3,08 kWh).
+- Langkah 2: jangan mengandalkan lonceng tepat +1, karena pengingat token PBI 09 bisa ikut terkirim. Cek bahwa ada notifikasi "Pemakaian listrik melonjak", lalu baris hari ini di halaman Peringatan Lonjakan bertingkat Sedang.
+- Langkah 4 (penghuni2) pakai fixture modul seperti di test PBI 09. Total maksimal 2 login.
+- Saya yang menjalankan migrate:fresh, seeder, dan pytest 2 putaran. Jangan commit.
+</pasted_content id="cfc8">
+```
+
+## 08:02 — habiebiegilang
+
+```text
+Setuju, lanjutkan tulis filenya. Salinan fungsi di test PBI 09 tidak usah disentuh. Catatan tengah malam cukup di docstring. Setelah selesai, berikan perintah git add/commit (termasuk log AI hari ini) untuk saya ketik setelah pytest lulus 2 putaran. Jangan commit.
+```
+
