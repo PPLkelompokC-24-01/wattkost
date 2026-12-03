@@ -61,3 +61,9 @@ Catatan:
 Setuju, lanjutkan tulis filenya. Salinan fungsi di test PBI 09 tidak usah disentuh. Catatan tengah malam cukup di docstring. Setelah selesai, berikan perintah git add/commit (termasuk log AI hari ini) untuk saya ketik setelah pytest lulus 2 putaran. Jangan commit.
 ```
 
+## 08:18 — habiebiegilang
+
+```text
+/cek-sebelum-pr
+```
+
