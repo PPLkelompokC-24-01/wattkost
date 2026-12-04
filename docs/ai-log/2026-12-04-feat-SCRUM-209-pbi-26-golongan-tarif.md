@@ -90,3 +90,9 @@ tests\selenium\test_pbi_26_golongan_tarif.py::test_penghuni_ditolak_403 PASSED  
 ini hasil testing
 ```
 
+## 17:23 — Puti Azzahra Navita
+
+```text
+cb cek /cek-sebelum-pr lgi wo sblm ak liat push di github
+```
+
