@@ -35,6 +35,55 @@ class AkunSayaTest extends TestCase
         $this->delete(route('akun.destroy'))->assertRedirect(route('login'));
     }
 
+    // ---- Halaman ----
+
+    public function test_halaman_tampil_untuk_penghuni(): void
+    {
+        $this->actingAs($this->penghuni)
+            ->get(route('akun.edit'))
+            ->assertOk()
+            ->assertViewIs('akun.edit')
+            ->assertSee('Profil Akun')
+            ->assertSee('Ganti Kata Sandi')
+            ->assertSee('Hapus Akun')
+            ->assertSee('value="Rina"', false)
+            ->assertSee('value="rina@contoh.com"', false)
+            ->assertSee('Penghuni')
+            ->assertSee($this->penghuni->created_at->translatedFormat('d M Y'))
+            ->assertDontSee('name="role"', false); // peran hanya tampil, tidak bisa diisi
+    }
+
+    public function test_halaman_tampil_untuk_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('akun.edit'))
+            ->assertOk()
+            ->assertSee('Admin');
+    }
+
+    public function test_sandi_tidak_ditulis_ulang_setelah_gagal_validasi(): void
+    {
+        $this->actingAs($this->penghuni)
+            ->from(route('akun.edit'))
+            ->put(route('akun.sandi'), ['sandi_lama' => 'RahasiaLama-xyz', 'password' => 'pendek', 'password_confirmation' => 'x'])
+            ->assertSessionHasErrors(['sandi_lama', 'password'])
+            ->assertSessionMissing('_old_input');
+
+        $this->actingAs($this->penghuni)
+            ->from(route('akun.edit'))
+            ->delete(route('akun.destroy'), ['password_hapus' => 'RahasiaHapus-xyz'])
+            ->assertSessionHasErrors('password_hapus')
+            ->assertSessionMissing('_old_input');
+
+        $this->actingAs($this->penghuni)
+            ->get(route('akun.edit'))
+            ->assertDontSee('RahasiaLama-xyz')
+            ->assertDontSee('RahasiaHapus-xyz')
+            ->assertSee('Kata sandi salah.');
+    }
+
     // ---- Ubah profil ----
 
     public function test_simpan_data_valid(): void
