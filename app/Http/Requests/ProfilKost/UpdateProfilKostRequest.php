@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\ProfilKost;
 
-use App\Services\TarifService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +21,8 @@ class UpdateProfilKostRequest extends FormRequest
     {
         return [
             'nama_kost' => ['required', 'string', 'max:100'],
-            'golongan_tarif' => ['nullable', Rule::in(array_keys(app(TarifService::class)->daftarGolongan()))],
+            // PBI 26: golongan harus ada di tabel golongan_tarif (dikelola admin), dicocokkan lewat nama
+            'golongan_tarif' => ['nullable', Rule::exists('golongan_tarif', 'nama')],
             'daya_va' => ['required', 'integer', Rule::in(self::DAYA_VA)],
             'tarif_per_kwh' => ['required', 'numeric', 'min:100', 'max:5000'],
         ];
