@@ -50,7 +50,7 @@ Di dalam `DB::transaction`:
 ```
 nama           required|string|max:40|unique:golongan_tarif,nama   (abaikan id sendiri saat update)
 daya_va        required|integer|between:1,200000
-tarif_per_kwh  required|numeric|gt:0|max:100000
+tarif_per_kwh  required|numeric|gt:0|max:5000      (sama dengan batas form Profil Kost, PBI 15)
 subsidi        boolean
 ```
 

@@ -6,6 +6,7 @@
         @if (Route::has('analisis.prediksi'))
             <x-button variant="secondary" :href="route('analisis.prediksi')">Prediksi Habis</x-button>
         @endif
+        <x-button variant="secondary" :href="route('patungan.index')">Patungan</x-button>
         <x-button data-buka-modal="modal-tambah">+ Catat Token</x-button>
     </x-page-header>
 

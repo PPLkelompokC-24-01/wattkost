@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ProfilKost;
 use App\Models\User;
+use Database\Seeders\GolonganTarifSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -29,6 +30,7 @@ class ProfilKostTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->seed(GolonganTarifSeeder::class); // PBI 26: daftar golongan dibaca dari tabel
     }
 
     /** @return array<string, mixed> */

@@ -1,8 +1,7 @@
 {{-- PBI 27 Teman patungan. Pola CRUD modal (KONVENSI.md): tambah lewat modal, ubah lewat ?ubah={id}. --}}
 <x-layouts.app title="Teman Patungan">
     <x-page-header sub="Daftar teman yang biasa ikut patungan token listrik denganmu">
-        {{-- Halaman Patungan Token (PBI 19) belum ada; arahkan ke patungan.index setelah PBI 19 masuk --}}
-        <x-button variant="secondary" :href="route('token.index')">← Token Listrik</x-button>
+        <x-button variant="secondary" :href="route('patungan.index')">← Patungan Token</x-button>
         <x-button data-buka-modal="modal-tambah">+ Tambah Teman</x-button>
     </x-page-header>
 
