@@ -42,7 +42,7 @@ class FaqSeeder extends Seeder
         [
             6,
             'Bagaimana cara patungan token dengan teman?',
-            'Patungan dipakai kalau satu meteran dipakai bersama. Saat ini kamu sudah bisa menyiapkan daftar teman di halaman Teman Patungan: tekan "+ Tambah Teman", isi Nama dan Kamar (opsional), lalu tekan Simpan. Teman tidak perlu punya akun. Data teman bisa diperbaiki lewat tombol Ubah atau dihapus lewat tombol Hapus. Fitur untuk membagi biaya pembelian token dengan teman akan menyusul.',
+            'Patungan dipakai kalau satu meteran dipakai bersama. Catat dulu pembelian tokennya di menu Token Listrik, lalu tekan tombol Patungan. Kalau belum punya daftar teman, tekan Teman Patungan, lalu "+ Tambah Teman" dan isi Nama serta Kamar (opsional). Teman tidak perlu punya akun. Kembali ke halaman Patungan Token, pilih pembelian token, tekan Tampilkan, centang teman yang ikut (dan "Saya ikut menanggung" kalau kamu ikut membayar), lalu tekan Buat Patungan. Biaya dibagi rata, dan pembagiannya bisa diubah lewat Ubah Bagian. Tekan Tandai Lunas di baris teman yang sudah membayar supaya kamu tahu siapa yang belum lunas.',
         ],
     ];
 
