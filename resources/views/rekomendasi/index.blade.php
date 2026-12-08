@@ -76,6 +76,10 @@
                                     {{-- A2: tarif belum diisi → "—" --}}
                                     <p class="font-bold">{{ $rekomendasi->rupiahHematPerBulan === null ? '—' : rupiah($rekomendasi->rupiahHematPerBulan).'/bulan' }}</p>
                                 </div>
+                                {{-- Rata-rata < 1 jam: potensi dihitung dari seluruh jam pakainya --}}
+                                <p class="text-xs text-mute sm:col-span-2">
+                                    {{ $rekomendasi->jamDikurangi < 1 ? 'jika tidak dipakai' : 'jika pemakaian dikurangi 1 jam per hari' }}
+                                </p>
                             </div>
                             <form method="POST" action="{{ route('rekomendasi.tandai') }}">
                                 @csrf

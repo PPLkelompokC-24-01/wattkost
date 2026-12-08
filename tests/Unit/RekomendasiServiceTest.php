@@ -64,6 +64,9 @@ class RekomendasiServiceTest extends TestCase
         // Lampu: rata 5 jam → dikurangi 1 jam: 10 × 2 × 1 ÷ 1000 × 31 = 0,62; × 1.444,70 = 895,71
         $this->assertEqualsWithDelta(0.62, $hasil[2]->kwhHematPerBulan, 0.0001);
         $this->assertSame(896, $hasil[2]->rupiahHematPerBulan);
+
+        // Dasar keterangan di kartu: rice cooker rata-rata < 1 jam
+        $this->assertSame([1.0, 0.5, 1.0], $hasil->pluck('jamDikurangi')->all());
     }
 
     public function test_maksimal_dua_tips_terbaru_per_alat(): void
@@ -149,6 +152,7 @@ class RekomendasiServiceTest extends TestCase
             $this->assertNull($r->namaAlat);
             $this->assertNull($r->kwhHematPerBulan);
             $this->assertNull($r->rupiahHematPerBulan);
+            $this->assertNull($r->jamDikurangi);
             $this->assertFalse($r->sudahDilakukan);
         });
     }

@@ -66,6 +66,7 @@ final class RekomendasiService
                 kwhHematPerBulan: $kwhHemat,
                 rupiahHematPerBulan: $rupiahHemat,
                 sudahDilakukan: $ditandai->has("{$t->id}-{$alat->alatId}"),
+                jamDikurangi: $jamDikurangi,
             ));
         })->values();
     }
