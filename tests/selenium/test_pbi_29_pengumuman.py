@@ -19,7 +19,7 @@ import pytest
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 
-from conftest import buka, tunggu
+from conftest import buka, halaman_baru_dimuat, klik_lalu_tunggu_halaman_baru, tunggu
 
 HALAMAN_ADMIN = "/admin/pengumuman"
 HALAMAN_DASHBOARD = "/dashboard"
@@ -72,10 +72,9 @@ def buka_modal_tambah(driver):
     return driver.find_element(By.ID, "modal-tambah-form")
 
 
-def klik_simpan(driver, form, modal_id):
-    """Tombol Simpan ada di footer modal (di luar <form>, terhubung lewat atribut form=)."""
-    driver.find_element(By.CSS_SELECTOR, f"button[form='{modal_id}-form']").click()
-    tunggu(driver).until(EC.staleness_of(form))
+def klik_simpan(driver, modal_id):
+    """Tombol Simpan ada di footer modal (di luar <form>, terhubung lewat atribut form=). Menyimpan memuat halaman baru."""
+    klik_lalu_tunggu_halaman_baru(driver, driver.find_element(By.CSS_SELECTOR, f"button[form='{modal_id}-form']"))
 
 
 def pesan_sukses(driver):
@@ -94,9 +93,7 @@ def hapus_pengumuman_uji(driver):
     for judul in (JUDUL, JUDUL_UBAH):
         while baris := baris_pengumuman(driver, judul):
             tombol = baris[0].find_element(By.XPATH, ".//button[normalize-space()='Hapus']")
-            tombol.click()
-            tunggu(driver).until(EC.alert_is_present()).accept()
-            tunggu(driver).until(EC.staleness_of(tombol))
+            klik_lalu_tunggu_halaman_baru(driver, tombol, konfirmasi=True)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -116,7 +113,7 @@ def test_1_admin_tambah_pengumuman_status_aktif(driver_admin):
 
     form = buka_modal_tambah(d)
     isi_form(d, form, judul=JUDUL, isi=ISI, mulai=HARI_INI, sampai=BESOK)
-    klik_simpan(d, form, "modal-tambah")
+    klik_simpan(d, "modal-tambah")
 
     assert "Pengumuman berhasil ditambahkan." in pesan_sukses(d)
     baris = baris_pengumuman(d, JUDUL)
@@ -139,13 +136,13 @@ def test_3_admin_ubah_pengumuman(driver_admin):
     buka(d, HALAMAN_ADMIN)
 
     tautan = baris_pengumuman(d, JUDUL)[0].find_element(By.XPATH, ".//a[normalize-space()='Ubah']")
-    tautan.click()
+    klik_lalu_tunggu_halaman_baru(d, tautan)  # ?ubah=ID memuat halaman baru dengan modal ubah terbuka
     tunggu(d).until(EC.visibility_of_element_located((By.ID, "modal-ubah")))
     form = d.find_element(By.ID, "modal-ubah-form")
     assert form.find_element(By.NAME, "tampil_mulai").get_attribute("value") == HARI_INI.isoformat()
 
     isi_form(d, form, judul=JUDUL_UBAH)
-    klik_simpan(d, form, "modal-ubah")
+    klik_simpan(d, "modal-ubah")
 
     assert "Pengumuman berhasil diperbarui." in pesan_sukses(d)
     assert len(baris_pengumuman(d, JUDUL_UBAH)) == 1
@@ -160,7 +157,7 @@ def test_4_tampil_sampai_sebelum_mulai_ditolak(driver_admin):
 
     form = buka_modal_tambah(d)
     isi_form(d, form, judul=JUDUL, isi=ISI, mulai=BESOK, sampai=HARI_INI)
-    klik_simpan(d, form, "modal-tambah")
+    klik_simpan(d, "modal-tambah")
 
     modal = tunggu(d).until(EC.visibility_of_element_located((By.ID, "modal-tambah")))
     assert PESAN_TANGGAL in modal.text
@@ -174,11 +171,13 @@ def test_5_hapus_pengumuman_kartu_hilang_dari_dashboard(driver_admin, driver_pen
     buka(d, HALAMAN_ADMIN)
 
     tombol = baris_pengumuman(d, JUDUL_UBAH)[0].find_element(By.XPATH, ".//button[normalize-space()='Hapus']")
+    # Sama dengan klik_lalu_tunggu_halaman_baru(..., konfirmasi=True), tapi teks dialog confirm() dicek dulu.
+    d.execute_script("window.__penandaHalamanLama = true;")
     tombol.click()
     konfirmasi = tunggu(d).until(EC.alert_is_present())
     assert f'Yakin hapus pengumuman "{JUDUL_UBAH}"?' in konfirmasi.text
     konfirmasi.accept()
-    tunggu(d).until(EC.staleness_of(tombol))
+    tunggu(d).until(halaman_baru_dimuat)
 
     assert "Pengumuman dihapus." in pesan_sukses(d)
     assert not baris_pengumuman(d, JUDUL_UBAH)
